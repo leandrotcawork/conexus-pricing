@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
+import type { Condicoes } from './condicoes.ts'
+import { M2PorCaixa, SEM_CONDICOES } from './condicoes.ts'
 import { Centavos, centavosDeReais } from './marcas.ts'
 import type { Oferta } from './observacao.ts'
 import { decidir } from './observacao.ts'
@@ -15,6 +17,7 @@ function oferta(parcial: Partial<Oferta>): Oferta {
     disponivel: true,
     vendedor: null,
     url: null,
+    condicoes: SEM_CONDICOES,
     ...parcial,
   }
 }
@@ -44,6 +47,7 @@ describe('decidir', () => {
       vendedor: 'barata',
       url: null,
       cadastros: 2,
+      condicoes: SEM_CONDICOES,
     })
   })
 
@@ -61,6 +65,7 @@ describe('decidir', () => {
       vendedor: 'barata',
       url: null,
       cadastros: 4,
+      condicoes: SEM_CONDICOES,
     })
   })
 
@@ -72,6 +77,47 @@ describe('decidir', () => {
     const observacao = decidir(ofertas)
     assert.equal(observacao.situacao, 'OK')
     assert.equal(observacao.situacao === 'OK' ? observacao.vendedor : undefined, 'primeira')
+  })
+})
+
+describe('as condições da oferta', () => {
+  const porM2: Condicoes = {
+    venda: { por: 'M2', m2PorCaixa: M2PorCaixa.parse(2.5) },
+    aVista: { preco: centavos(700), meio: 'PIX', origem: 'API' },
+    parcelasSemJuros: 10,
+  }
+
+  for (const [situacao, disponivel] of [
+    ['OK', true],
+    ['SEM_ESTOQUE', false],
+  ] as const) {
+    test(`vêm da oferta escolhida em ${situacao}`, () => {
+      const observacao = decidir([
+        oferta({ preco: centavos(900), disponivel }),
+        oferta({ preco: centavos(800), disponivel, condicoes: porM2 }),
+      ])
+      assert.ok(observacao.situacao === situacao)
+      assert.deepEqual(observacao.condicoes, porM2)
+    })
+
+    test(`em ${situacao}, o à vista igual ao preço fica, e o que passa dele não entra`, () => {
+      function aVistaCom(valor: number) {
+        const aVista = { preco: centavos(valor), meio: 'PIX', origem: 'API' } as const
+        const condicoes = { ...porM2, aVista }
+        const observacao = decidir([oferta({ preco: centavos(800), disponivel, condicoes })])
+        assert.ok(observacao.situacao === situacao)
+        return observacao.condicoes
+      }
+      assert.equal(aVistaCom(800).aVista?.preco, 800)
+      assert.deepEqual(aVistaCom(801), { ...porM2, aVista: null })
+    })
+  }
+
+  test('m² por caixa nasce com quatro casas, e o que arredonda para zero é recusado', () => {
+    assert.equal(M2PorCaixa.parse(2.440_04), 2.44)
+    for (const m2 of [0, -1, 0.000_01, 101, Number.NaN]) {
+      assert.equal(M2PorCaixa.safeParse(m2).success, false)
+    }
   })
 })
 

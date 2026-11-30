@@ -1,3 +1,4 @@
+import type { Condicoes } from './condicoes.ts'
 import type { Centavos } from './marcas.ts'
 
 /** O que uma loja publica para um EAN. Uma loja pode ter vários cadastros do mesmo EAN (tray.py:3-13). */
@@ -7,6 +8,7 @@ export type Oferta = {
   readonly disponivel: boolean
   readonly vendedor: string | null
   readonly url: string | null
+  readonly condicoes: Condicoes
 }
 
 export type Observacao =
@@ -17,6 +19,7 @@ export type Observacao =
       readonly vendedor: string | null
       readonly url: string | null
       readonly cadastros: number
+      readonly condicoes: Condicoes
     }
   | {
       readonly situacao: 'SEM_ESTOQUE'
@@ -24,6 +27,7 @@ export type Observacao =
       readonly vendedor: string | null
       readonly url: string | null
       readonly cadastros: number
+      readonly condicoes: Condicoes
     }
   | { readonly situacao: 'SEM_PRECO'; readonly url: string | null }
   | { readonly situacao: 'NAO_ENCONTRADO' }
@@ -53,6 +57,12 @@ function maisBarata(ofertas: readonly OfertaComPreco[]): OfertaComPreco | undefi
   )
 }
 
+/** O à vista nunca passa do preço de prateleira; o que passa não é desconto e não se grava. */
+function conferidas({ preco, condicoes }: OfertaComPreco): Condicoes {
+  const { aVista } = condicoes
+  return aVista && aVista.preco > preco ? { ...condicoes, aVista: null } : condicoes
+}
+
 /**
  * A regra única do MetalPrice (vtex.py:98-114, tray.py:117-133, wake.py:131-142):
  * nenhuma oferta, NAO_ENCONTRADO; nenhuma com preço, SEM_PRECO; nenhuma disponível,
@@ -66,10 +76,12 @@ export function decidir(ofertas: readonly Oferta[] | undefined): Observacao {
   const disponivel = maisBarata(comPreco.filter((oferta) => oferta.disponivel))
   if (disponivel !== undefined) {
     const { preco, precoLista, vendedor, url } = disponivel
-    return { situacao: 'OK', preco, precoLista, vendedor, url, cadastros }
+    const condicoes = conferidas(disponivel)
+    return { situacao: 'OK', preco, precoLista, vendedor, url, cadastros, condicoes }
   }
   const indisponivel = maisBarata(comPreco)
   if (indisponivel === undefined) return { situacao: 'SEM_PRECO', url: primeira.url }
   const { preco, vendedor, url } = indisponivel
-  return { situacao: 'SEM_ESTOQUE', preco, vendedor, url, cadastros }
+  const condicoes = conferidas(indisponivel)
+  return { situacao: 'SEM_ESTOQUE', preco, vendedor, url, cadastros, condicoes }
 }

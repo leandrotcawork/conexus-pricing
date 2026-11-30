@@ -70,6 +70,7 @@ describe('Tray', () => {
       vendedor: null,
       url: `${ORIGEM}/produto-inventado-2`,
       cadastros: 2,
+      condicoes: { venda: null, aVista: null, parcelasSemJuros: null },
     })
     const doB = decidir(ofertas.get(EAN_B))
     assert.ok(doB.situacao === 'OK')
@@ -86,6 +87,66 @@ describe('Tray', () => {
   for (const campos of [{ price: '' }, { price: 'consulte' }, { available: 'sim' }]) {
     test(`um campo ilegível (${JSON.stringify(campos)}) é INVALIDO`, () => {
       assert.equal(comPrimeiroCadastro(campos).tipo, 'INVALIDO')
+    })
+  }
+})
+
+describe('Tray: o parcelado sem juros', () => {
+  const { lotes } = abrirLotes(tray, CONFIG, () => assert.fail('a Tray não tem preparo'))
+  // gravação com as formas de pagamento; a de cima não as tem
+  const comFormas = gravacaoDe(new URL('parcelas/', GRAVACOES), 'lote')
+
+  function observada(corpo: string) {
+    const observacao = decidir(lido(lotes.ler({ ...comFormas, corpo }, [EAN_A])).get(EAN_A))
+    assert.ok(observacao.situacao === 'OK')
+    return observacao
+  }
+
+  function parcelas(...formas: readonly (readonly [string, string])[]) {
+    const busca = lerCorpoGravado(comFormas.corpo)
+    const payment_option_details = formas.map(([plots, tax]) => ({ plots, tax }))
+    for (const { Product } of busca.Products) Object.assign(Product, { payment_option_details })
+    return observada(JSON.stringify(busca)).condicoes.parcelasSemJuros
+  }
+
+  test('o lote gravado traz 12x sem juros, sem unidade e sem à vista', () => {
+    assert.deepEqual(observada(comFormas.corpo).condicoes, {
+      venda: null,
+      aVista: null,
+      parcelasSemJuros: 12,
+    })
+  })
+
+  test('vale a maior forma sem juros, e a com juros não conta', () => {
+    assert.equal(parcelas(['1', '0.00'], ['6', '0.00'], ['12', '1.99']), 6)
+  })
+
+  test('só 1x, só com juros ou sem forma nenhuma não é parcelado sem juros', () => {
+    assert.equal(parcelas(['1', '0.00']), null)
+    assert.equal(parcelas(['12', '2.50']), null)
+    assert.equal(parcelas(), null)
+  })
+
+  test('um corpo sem o campo dá null', () => {
+    const semCampo = gravacaoDe(GRAVACOES, 'lote')
+    assert.equal(observada(semCampo.corpo).condicoes.parcelasSemJuros, null)
+  })
+
+  for (const formas of [[{ plots: '', tax: null }], [{ plots: 12, tax: 0 }], 'indisponível']) {
+    const nome = JSON.stringify(formas)
+    test(`formas ${nome} não derrubam o lote: o preço é gravado e a condição fica nula`, () => {
+      const busca = lerCorpoGravado(comFormas.corpo)
+      const quebrados = busca.Products.filter(({ Product }) => Product.ean === EAN_B)
+      for (const { Product } of quebrados)
+        Object.assign(Product, { payment_option_details: formas })
+      const corpo = JSON.stringify(busca)
+      const ofertas = lido(lotes.ler({ ...comFormas, corpo }, [EAN_A, EAN_B]))
+      const intacto = lido(lotes.ler(comFormas, [EAN_B]))
+      const [doQuebrado, antes] = [decidir(ofertas.get(EAN_B)), decidir(intacto.get(EAN_B))]
+      assert.ok(doQuebrado.situacao === 'OK' && antes.situacao === 'OK')
+      assert.equal(doQuebrado.preco, antes.preco)
+      assert.equal(doQuebrado.condicoes.parcelasSemJuros, null)
+      assert.equal(observada(corpo).condicoes.parcelasSemJuros, 12)
     })
   }
 })

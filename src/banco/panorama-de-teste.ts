@@ -57,6 +57,54 @@ export async function abrirUmaSemana(urlBase: string) {
   return banco
 }
 
+function porM2(precoCentavos: number, precoAvista?: number): Observada {
+  const aVista = precoAvista && {
+    precoAvistaCentavos: precoAvista,
+    avistaMeio: 'PIX' as const,
+    avistaOrigem: 'API' as const,
+  }
+  return { ...ok(precoCentavos), vendaPor: 'M2', m2PorCaixa: 2.5, ...aVista }
+}
+
+/** Um preço de caixa sem os m², com um à vista baixo que não pode entrar em índice nenhum. */
+const EMBALAGEM: Observada = {
+  ...ok(40_000),
+  vendaPor: 'EMBALAGEM',
+  precoAvistaCentavos: 100,
+  avistaMeio: 'PIX',
+  avistaOrigem: 'API',
+}
+
+/** Uma semana com condições: pisos por m², um à vista, e embalagens de medida desconhecida. */
+export async function abrirCondicoes(urlBase: string) {
+  const banco = await abrirBancoSemeado(urlBase, {
+    grupos: [categoria(10, 'Revestimentos', null)],
+    produtos: [
+      ['1', 'PISO COM PIX'],
+      ['2', 'PISO SO NA CAIXA'],
+      ['3', 'PISO SEM A VISTA'],
+    ].map(([codprod = '', descricao = '']) => ({
+      ...item(codprod, { descricao, grupoCodigo: 10 }),
+      nossoPrecoCentavos: 10_000,
+    })),
+  })
+  const em = new Date('2026-10-28T12:00:00Z')
+  const lojas = {
+    abc: { 1: porM2(12_000, 11_000), 2: EMBALAGEM, 3: porM2(10_000) },
+    telhanorte: { 1: porM2(13_000), 3: porM2(10_000) },
+    condec: { 1: EMBALAGEM, 2: EMBALAGEM },
+  }
+  await banco.gravar(
+    Object.entries(lojas).map(([loja, observadas]) => ({
+      loja,
+      em,
+      situacao: 'CONCLUIDA',
+      observadas,
+    })),
+  )
+  return banco
+}
+
 const PRIMEIRA_SEGUNDA = Date.parse('2026-09-07T12:00:00Z')
 const DIA_MS = 86_400_000
 
@@ -105,4 +153,34 @@ export async function abrirHistorico(urlBase: string) {
       await banco.gravar([{ loja: 'abc', em: diaDe(semana, 0), situacao: 'CONCLUIDA', observadas }])
     },
   }
+}
+
+/**
+ * Oito semanas de um piso sem mudança de preço: até a quarta, a ABC grava a caixa de 2,5 m² e a
+ * Telha Norte não diz a unidade; depois, as duas gravam o m².
+ */
+export async function abrirTrocaDeUnidade(urlBase: string) {
+  const banco = await abrirBancoSemeado(urlBase, {
+    produtos: [{ ...item('1', { descricao: 'PISO UM' }), nossoPrecoCentavos: 10_000 }],
+  })
+  const semanas = [1, 2, 3, 4, 5, 6, 7, 8]
+  await banco.gravar(
+    semanas.flatMap((semana) => {
+      const antiga = semana <= 4
+      const lojas = {
+        abc: antiga ? ok(30_000) : porM2(12_000),
+        telhanorte: antiga ? ok(12_000) : porM2(12_000),
+        condec: ok(15_000),
+      }
+      return Object.entries(lojas).map(
+        ([loja, observada]): RodadaDeTeste => ({
+          loja,
+          em: diaDe(semana),
+          situacao: 'CONCLUIDA',
+          observadas: { 1: observada },
+        }),
+      )
+    }),
+  )
+  return banco
 }

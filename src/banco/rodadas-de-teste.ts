@@ -34,6 +34,19 @@ function consultas(dono: Banco) {
   }
   return {
     observacoes,
+    condicoes: () =>
+      dono
+        .select({
+          vendaPor: observacao.vendaPor,
+          m2PorCaixa: observacao.m2PorCaixa,
+          precoAvistaCentavos: observacao.precoAvistaCentavos,
+          avistaMeio: observacao.avistaMeio,
+          avistaOrigem: observacao.avistaOrigem,
+          parcelasSemJuros: observacao.parcelasSemJuros,
+        })
+        .from(observacao)
+        .innerJoin(produto, eq(produto.id, observacao.produtoId))
+        .orderBy(asc(produto.codprod)),
     rodadas: () => dono.select().from(rodada).orderBy(asc(rodada.agendadaPara)),
     async situacoes() {
       return (await observacoes()).map(({ codprod, situacao, preco }) => [codprod, situacao, preco])

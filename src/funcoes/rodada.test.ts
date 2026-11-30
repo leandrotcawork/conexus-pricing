@@ -21,9 +21,10 @@ after(async () => {
 
 describe('uma rodada de cada loja', () => {
   const lojas = [
-    { codigo: 'telhanorte', precoA: 2090, precoB: 1090, listaA: 2090, cadastrosA: 1, pedidos: 1 },
+    { codigo: 'telhanorte', precoA: 1090, precoB: 2090, listaA: 1090, cadastrosA: 1, pedidos: 1 },
     { codigo: 'condec', precoA: 5090, precoB: 2090, listaA: 6090, cadastrosA: 2, pedidos: 1 },
-    { codigo: 'abc', precoA: 2090, precoB: 1090, listaA: 2090, cadastrosA: 1, pedidos: 2 },
+    // na ABC o produto A é vendido por área: 10,90 a caixa de 2,5 m²
+    { codigo: 'abc', precoA: 436, precoB: 2090, listaA: 436, cadastrosA: 1, pedidos: 2 },
   ]
 
   for (const { codigo, precoA, precoB, listaA, cadastrosA, pedidos } of lojas) {
@@ -50,6 +51,51 @@ describe('uma rodada de cada loja', () => {
       assert.equal(montada.loja.pedidos.length, pedidos)
     })
   }
+})
+
+describe('as condições chegam ao banco', () => {
+  test('a abc grava o m² da caixa, o Pix e as parcelas ao lado do preço do m²', async () => {
+    await using montada = await montar(banco.urlDoColetor)
+    await montada.disparar('abc')
+    const porArea = {
+      vendaPor: 'M2',
+      m2PorCaixa: 2.5,
+      precoAvistaCentavos: 436,
+      avistaMeio: 'PIX',
+      avistaOrigem: 'API',
+      parcelasSemJuros: 10,
+    }
+    const [primeira, segunda, semProduto] = await banco.condicoes()
+    assert.deepEqual(primeira, porArea)
+    assert.deepEqual(segunda, {
+      ...porArea,
+      vendaPor: 'OUTRA',
+      m2PorCaixa: null,
+      precoAvistaCentavos: 2090,
+    })
+    assert.ok(semProduto && Object.values(semProduto).every((valor) => valor === null))
+  })
+})
+
+describe('as condições da VTEX chegam ao banco', () => {
+  test('a telhanorte grava a venda por m² sem mexer no preço, e as parcelas', async () => {
+    await using montada = await montar(banco.urlDoColetor)
+    await montada.disparar('telhanorte')
+    const [primeira, segunda] = await banco.condicoes()
+    const semAVista = { precoAvistaCentavos: null, avistaMeio: null, avistaOrigem: null }
+    assert.deepEqual(primeira, {
+      ...semAVista,
+      vendaPor: 'M2',
+      m2PorCaixa: 2.5,
+      parcelasSemJuros: 10,
+    })
+    assert.deepEqual(segunda, {
+      ...semAVista,
+      vendaPor: 'OUTRA',
+      m2PorCaixa: null,
+      parcelasSemJuros: 10,
+    })
+  })
 })
 
 describe('a mesma rodada entregue outra vez', () => {
@@ -97,10 +143,10 @@ describe('a mesma rodada entregue outra vez', () => {
     assert.deepEqual([status, corpo.situacao], [200, 'CONCLUIDA'])
     assert.deepEqual(await montada.eansPedidos(), [[A, SEM_PRODUTO]])
     assert.deepEqual(await banco.situacoes(), [
-      ['1', 'OK', 2090],
+      ['1', 'OK', 1090],
       ['2', 'SEM_PRECO', null],
       ['3', 'NAO_ENCONTRADO', null],
-      ['4', 'OK', 2090],
+      ['4', 'OK', 1090],
     ])
     assert.partialDeepStrictEqual(await banco.rodadas(), [{ versao: 'e3' }])
   })

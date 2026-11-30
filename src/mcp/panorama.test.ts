@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { z } from 'zod'
-import { abrirHistorico, abrirUmaSemana } from '../banco/panorama-de-teste.ts'
+import { abrirCondicoes, abrirHistorico, abrirUmaSemana } from '../banco/panorama-de-teste.ts'
 import { urlDoBancoDeTeste } from '../config.ts'
 import { conectar } from '../funcoes/mcp-de-teste.ts'
 
@@ -56,6 +56,7 @@ function indicadores(valores: Valores) {
     cobertura: { produtos, comPreco },
     indice: valores.indice ?? null,
     indicePonderado: valores.ponderado ?? null,
+    indiceAVista: null,
     gapMenorPct: valores.gap ?? null,
     menorPrecoPct: valores.menor ?? null,
     amplitudePct: valores.amplitude ?? null,
@@ -215,6 +216,54 @@ describe('o escopo e as páginas do panorama', () => {
     const { erro, texto } = await mcp.chamar('panorama_precos', outro)
     assert.equal(erro, true)
     assert.match(texto, /continuação inválida/)
+  })
+})
+
+describe('o panorama com as condições', () => {
+  let condicoes: Awaited<ReturnType<typeof abrirCondicoes>>
+  let cliente: Awaited<ReturnType<typeof conectar>>
+
+  before(async () => {
+    condicoes = await abrirCondicoes(urlDoBancoDeTeste())
+    cliente = await conectar(condicoes.urlDoLeitor)
+  })
+
+  after(async () => {
+    await cliente.cliente.close()
+    await condicoes.apagar()
+  })
+
+  test('o índice compara por m², sem a embalagem, e o à vista sai ao lado', async () => {
+    const { linhas, total } = await panorama(TODOS, cliente)
+    // 100 ÷ mediana(120; 130); à vista, 100 ÷ mediana(110; 130)
+    assert.partialDeepStrictEqual(linhas[0], {
+      cobertura: { produtos: 1, comPreco: 1 },
+      indice: 80,
+      indiceAVista: 83.33,
+      gapMenorPct: -16.67,
+    })
+    assert.partialDeepStrictEqual(linhas[2], { indice: 100, indiceAVista: null })
+    assert.partialDeepStrictEqual(total, {
+      cobertura: { produtos: 3, comPreco: 2 },
+      indice: 90,
+      indiceAVista: 83.33,
+    })
+  })
+
+  test('o produto só em embalagem fica sem índice e fora da cobertura com preço', async () => {
+    const { linhas } = await panorama(TODOS, cliente)
+    assert.partialDeepStrictEqual(linhas[1], {
+      cobertura: { produtos: 1, comPreco: 0 },
+      indice: null,
+      indiceAVista: null,
+      posicao: null,
+    })
+  })
+
+  test('grupos_produto também não conta a embalagem como preço de concorrente', async () => {
+    assert.partialDeepStrictEqual(await cliente.responder('grupos_produto', {}), {
+      grupos: [{ codigo: 10, produtos: 3, comPrecoDeConcorrente: 2 }],
+    })
   })
 })
 

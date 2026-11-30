@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import type { Condicoes } from '../dominio/condicoes.ts'
 import type { Fonte } from '../dominio/fonte.ts'
 import { PLATAFORMAS } from '../dominio/fonte.ts'
 import { Ean, FonteCodigo, FonteId, ProdutoId, RodadaId } from '../dominio/marcas.ts'
@@ -118,15 +119,27 @@ export async function produtosPendentes(
 
 export type Observado = { readonly produtoId: ProdutoId; readonly observacao: Observacao }
 
+function colunasDasCondicoes({ venda, aVista, parcelasSemJuros }: Condicoes) {
+  return {
+    vendaPor: venda?.por ?? null,
+    m2PorCaixa: venda?.por === 'M2' ? venda.m2PorCaixa : null,
+    precoAvistaCentavos: aVista?.preco ?? null,
+    avistaMeio: aVista?.meio ?? null,
+    avistaOrigem: aVista?.origem ?? null,
+    parcelasSemJuros,
+  }
+}
+
 function colunas(observada: Observacao) {
   switch (observada.situacao) {
     case 'OK': {
-      const { preco, precoLista, ...resto } = observada
-      return { ...resto, precoCentavos: preco, precoListaCentavos: precoLista }
+      const { preco, precoLista, condicoes, ...resto } = observada
+      const precos = { precoCentavos: preco, precoListaCentavos: precoLista }
+      return { ...resto, ...precos, ...colunasDasCondicoes(condicoes) }
     }
     case 'SEM_ESTOQUE': {
-      const { preco, ...resto } = observada
-      return { ...resto, precoCentavos: preco }
+      const { preco, condicoes, ...resto } = observada
+      return { ...resto, precoCentavos: preco, ...colunasDasCondicoes(condicoes) }
     }
     case 'SEM_PRECO':
     case 'NAO_ENCONTRADO':

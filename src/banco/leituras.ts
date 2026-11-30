@@ -1,6 +1,7 @@
 /** As consultas das ferramentas MCP. O SQL só traz linhas; quem calcula é o domínio. */
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
+import { MEIOS_A_VISTA, ORIGENS_A_VISTA, VENDAS_POR } from '../dominio/condicoes.ts'
 import type { Cotacao } from '../dominio/indicadores.ts'
 import { Centavos, FonteCodigo, ProdutoId, RodadaId } from '../dominio/marcas.ts'
 import { SITUACOES_OBSERVACAO } from '../dominio/observacao.ts'
@@ -72,6 +73,8 @@ const LinhaDaCotacao = z.discriminatedUnion('situacao', [
     situacao: z.literal('OK'),
     preco: Centavos,
     precoLista: Centavos.nullable(),
+    vendaPor: z.enum(VENDAS_POR).nullable(),
+    precoAVista: Centavos.nullable(),
   }),
   z.object({ ...DaObservacao, situacao: z.enum(SITUACOES_OBSERVACAO).exclude(['OK']) }),
 ])
@@ -87,6 +90,8 @@ async function cotacoesDe(
       situacao: observacao.situacao,
       preco: observacao.precoCentavos,
       precoLista: observacao.precoListaCentavos,
+      vendaPor: observacao.vendaPor,
+      precoAVista: observacao.precoAvistaCentavos,
     })
     .from(observacao)
     .where(doRecorte(recorte))
@@ -109,6 +114,12 @@ const LinhaDaObservacao = z.object({
   url: z.string().nullable(),
   detalhe: z.string().nullable(),
   coletadoEm: z.date(),
+  vendaPor: z.enum(VENDAS_POR).nullable(),
+  m2PorCaixa: z.number().positive().nullable(),
+  precoAVista: Centavos.nullable(),
+  avistaMeio: z.enum(MEIOS_A_VISTA).nullable(),
+  avistaOrigem: z.enum(ORIGENS_A_VISTA).nullable(),
+  parcelasSemJuros: z.number().int().nullable(),
 })
 
 async function observacoesDe(banco: Banco, recorte: Recorte) {
@@ -123,6 +134,12 @@ async function observacoesDe(banco: Banco, recorte: Recorte) {
       url: observacao.url,
       detalhe: observacao.detalhe,
       coletadoEm: observacao.coletadoEm,
+      vendaPor: observacao.vendaPor,
+      m2PorCaixa: observacao.m2PorCaixa,
+      precoAVista: observacao.precoAvistaCentavos,
+      avistaMeio: observacao.avistaMeio,
+      avistaOrigem: observacao.avistaOrigem,
+      parcelasSemJuros: observacao.parcelasSemJuros,
     })
     .from(observacao)
     .where(doRecorte(recorte))

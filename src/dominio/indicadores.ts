@@ -2,13 +2,23 @@
  * Uma função pura por indicador. Preços em centavos; o que sai em % ou índice vem sem arredondar,
  * para a conta agregada não somar arredondamentos. Só preço `OK` é preço de concorrente.
  */
+import type { VendaPor } from './condicoes.ts'
 import type { Centavos, FonteCodigo } from './marcas.ts'
 import type { SituacaoObservacao } from './observacao.ts'
 import { SEMANAS_PARA_TENDENCIA } from './semanas.ts'
 
+type CotacaoOk = {
+  readonly situacao: 'OK'
+  readonly preco: Centavos
+  readonly precoLista: Centavos | null
+  /** null: a loja não diz como vende. */
+  readonly vendaPor: VendaPor | null
+  readonly precoAVista: Centavos | null
+}
+
 /** O que uma loja disse de um produto numa rodada; só o `OK` carrega preço para a análise. */
 export type Cotacao = { readonly loja: FonteCodigo } & (
-  | { readonly situacao: 'OK'; readonly preco: Centavos; readonly precoLista: Centavos | null }
+  | CotacaoOk
   | { readonly situacao: Exclude<SituacaoObservacao, 'OK'> }
 )
 
@@ -23,8 +33,37 @@ export function arredondar(valor: number, casas = 2): number {
   return Math.round(valor * escala) / escala + 0
 }
 
+/** O preço de uma embalagem de medida desconhecida não se compara com o de ninguém. */
+function comparaveis(cotacoes: readonly Cotacao[]) {
+  return cotacoes.flatMap((c) => (c.situacao === 'OK' && c.vendaPor !== 'EMBALAGEM' ? [c] : []))
+}
+
+/** A loja que não diz a unidade e a que diz uma que não é área nunca têm o preço dividido. */
+function naMesmaBase(a: CotacaoOk, b: CotacaoOk): boolean {
+  return (a.vendaPor ?? 'OUTRA') === (b.vendaPor ?? 'OUTRA')
+}
+
+/** Das cotações, a mais nova primeiro: alguma loja já teve o preço numa base que não é a de hoje. */
+export function trocouDeBase(daMaisNova: readonly Cotacao[]): boolean {
+  const lidas = daMaisNova.flatMap((c) => (c.situacao === 'OK' ? [c] : []))
+  return lidas.some((cotacao) => {
+    const atual = lidas.find(({ loja }) => loja === cotacao.loja)
+    return atual !== undefined && !naMesmaBase(cotacao, atual)
+  })
+}
+
 export function precosDeConcorrente(cotacoes: readonly Cotacao[]): readonly number[] {
-  return cotacoes.flatMap((cotacao) => (cotacao.situacao === 'OK' ? [cotacao.preco] : []))
+  return comparaveis(cotacoes).map(({ preco }) => preco)
+}
+
+/**
+ * O que se paga de uma vez em cada loja: o à vista onde ela publica, e o de prateleira, que vale
+ * para qualquer forma de pagamento, onde não. Vazio se nenhuma publica à vista.
+ */
+export function precosAVista(cotacoes: readonly Cotacao[]): readonly number[] {
+  const lidas = comparaveis(cotacoes)
+  if (lidas.every(({ precoAVista }) => precoAVista === null)) return []
+  return lidas.map(({ preco, precoAVista }) => precoAVista ?? preco)
 }
 
 /** null sem valor nenhum: não existe resumo de nada. */
@@ -115,6 +154,8 @@ export function paresDePrecos(
   return agora.flatMap((atual) => {
     const anterior = antes.find(({ loja }) => loja === atual.loja)
     if (atual.situacao !== 'OK' || anterior?.situacao !== 'OK') return []
+    // a passagem da caixa para o m² não é queda de preço
+    if (!naMesmaBase(atual, anterior)) return []
     return [{ antes: anterior.preco, agora: atual.preco }]
   })
 }

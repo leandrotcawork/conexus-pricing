@@ -1,4 +1,4 @@
-storefront-api.fbits.net · POST /graphql · 2026-11-25
+storefront-api.fbits.net · POST /graphql · 2026-11-30
 HTTP 200
 content-type: application/json; charset=utf-8
 
@@ -11,14 +11,49 @@ content-type: application/json; charset=utf-8
       "edges": [
         {
           "node": {
-            "ean": "2000000000012",
+            "ean": "2000000000011",
             "alias": "produto-inventado-1",
             "aliasComplete": "produto/produto-inventado-1",
             "available": true,
             "prices": {
               "price": 10.9,
-              "listPrice": 10.9
-            }
+              "listPrice": 10.9,
+              "multiplicationFactor": 2.5,
+              "bestInstallment": {
+                "number": 10,
+                "fees": false
+              },
+              "installmentPlans": [
+                {
+                  "displayName": "Pix inventado",
+                  "installments": [
+                    {
+                      "number": 1,
+                      "value": 10.9
+                    }
+                  ]
+                },
+                {
+                  "displayName": "Cartão inventado",
+                  "installments": [
+                    {
+                      "number": 1,
+                      "value": 10.9
+                    },
+                    {
+                      "number": 10,
+                      "value": 1.09
+                    }
+                  ]
+                }
+              ]
+            },
+            "attributes": [
+              {
+                "name": "Unidade",
+                "value": "M2"
+              }
+            ]
           }
         }
       ]

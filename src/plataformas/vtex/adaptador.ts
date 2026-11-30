@@ -3,6 +3,7 @@ import type { Ean } from '../../dominio/marcas.ts'
 import { centavosDeReais } from '../../dominio/marcas.ts'
 import type { LeituraLote, PedidoHttp, RespostaHttp } from '../contrato.ts'
 import { criarAdaptador, invalido, lerCorpo, porEan, UrlHttps } from '../leitura.ts'
+import { condicoesDe } from './condicoes.ts'
 import { Busca } from './respostas.ts'
 
 const ROTA = '/api/catalog_system/pub/products/search'
@@ -32,6 +33,7 @@ function ofertasPublicadas(busca: Busca) {
           disponivel: commertialOffer.IsAvailable,
           vendedor: sellerName,
           url: produto.link,
+          condicoes: condicoesDe(item, commertialOffer),
         },
       })),
     ),

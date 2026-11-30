@@ -201,7 +201,7 @@ describe('o que é recusado', () => {
     ['grupos_produto', { dentroDe: -1 }],
     ['precos_atuais', {}],
     ['precos_atuais', { produtos: [] }],
-    ['precos_atuais', { produtos: codigos.map((codprod) => ({ codprod })) }],
+    ['precos_atuais', { produtos: codigos.slice(0, 26).map((codprod) => ({ codprod })) }],
     ['precos_atuais', { produtos: [{ codprod: '101', ean: '2000000000011' }] }],
     ['panorama_precos', {}],
     ['panorama_precos', { escopo: { grupo: 10, marca: 'alfa' } }],

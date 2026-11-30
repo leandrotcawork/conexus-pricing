@@ -123,12 +123,21 @@ const LinhaDaContagem = z.object({
   comPreco: z.number().int(),
 })
 
-/** Quantos produtos cada grupo tem direto, e quantos têm um preço `OK` nas rodadas dadas. */
+/**
+ * Quantos produtos cada grupo tem direto, e quantos têm preço de concorrente nas rodadas dadas:
+ * `OK`, fora o de embalagem de medida desconhecida.
+ */
 export async function contarPorGrupo(banco: Banco, rodadas: readonly RodadaId[]) {
   const precificados = banco
     .selectDistinct({ produtoId: observacao.produtoId })
     .from(observacao)
-    .where(and(inArray(observacao.rodadaId, [...rodadas]), eq(observacao.situacao, 'OK')))
+    .where(
+      and(
+        inArray(observacao.rodadaId, [...rodadas]),
+        eq(observacao.situacao, 'OK'),
+        sql`${observacao.vendaPor} IS DISTINCT FROM 'EMBALAGEM'`,
+      ),
+    )
     .as('precificados')
   const linhas = await banco
     .select({

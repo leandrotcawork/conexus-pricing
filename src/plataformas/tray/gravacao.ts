@@ -7,6 +7,8 @@ const Recusa = z.object({ code: z.number() })
 /** Não existe produto de id 0: a web_api recusa com 400. */
 const ROTA_RECUSADA = '/web_api/products/0'
 
+const FORMAS_INVENTADAS = [{ plots: '12', tax: '0.00' }]
+
 function inventarBusca(busca: Busca, url: string, ean: (real: string) => string) {
   const preco = precosInventados(
     busca.Products.flatMap(({ Product: p }) => [p.price, p.promotional_price]),
@@ -20,6 +22,8 @@ function inventarBusca(busca: Busca, url: string, ean: (real: string) => string)
         promotional_price: preco(cadastro.promotional_price).toFixed(2),
         available: cadastro.available,
         url: { https: new URL(`/produto-inventado-${indice + 1}`, url).href },
+        // só inventa o que a loja mandou
+        payment_option_details: cadastro.payment_option_details && FORMAS_INVENTADAS,
       },
     })),
   }

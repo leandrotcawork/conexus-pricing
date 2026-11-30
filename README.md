@@ -6,14 +6,14 @@ que serve o MCP.
 
 ## Estado
 
-Etapa E5, no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava os grupos de
-produto e os produtos, cada um com o grupo, a classe ABC e a venda de 12 meses. A Function de coleta
-roda a rodada de uma loja quando o gatilho do Neon a chama: pergunta a ela cada produto do catálogo
-e grava o que ela respondeu. A Function de MCP serve cinco ferramentas de leitura, com os
-indicadores contra a concorrência já calculados, e a skill que ensina a analisá-los. O `neon.ts`
-declara a [agenda semanal](#agenda-semanal), um gatilho por loja, e a
-[paridade](#paridade-com-o-metalprice) compara a coleta com o MetalPrice. As migrações criam o
-schema `precos`, as duas roles e as lojas abaixo.
+Etapa M2, primeira parte, no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava
+os grupos de produto e os produtos, cada um com o grupo, a classe ABC e a venda de 12 meses. A
+Function de coleta roda a rodada de uma loja quando o gatilho do Neon a chama: pergunta a ela cada
+produto do catálogo e grava o que ela respondeu. A Function de MCP serve cinco ferramentas de
+leitura, com os indicadores contra a concorrência já calculados, e a skill que ensina a analisá-los.
+O `neon.ts` declara a [agenda semanal](#agenda-semanal), um gatilho por loja, e a
+[paridade](#paridade-com-o-metalprice) compara a coleta com o MetalPrice. As migrações criam o schema
+`precos`, as duas roles e as lojas abaixo.
 
 | Código | Loja | Plataforma |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ schema `precos`, as duas roles e as lojas abaixo.
 | E4 | MCP com as quatro primeiras ferramentas |
 | E4b | Grupo, classe e venda no catálogo; cinco ferramentas com indicadores; skill servida pelo MCP |
 | E5 | Agenda semanal e paridade com o MetalPrice |
+| M2, primeira parte | Piso comparado por m²; Pix da ABC e parcelado sem juros de Telha Norte, ABC e Condec ao lado do preço |
 
 ## Como rodar
 
@@ -187,14 +188,15 @@ Mastra prefixa o nome do servidor nas ferramentas (`precos_buscar_produtos`).
 | --- | --- |
 | `buscar_produtos` | Até 50 códigos ou EANs de uma vez, ou texto, marca e grupo (com os subgrupos), 50 por página |
 | `grupos_produto` | A árvore de categorias, com quantos produtos cada uma tem e quantos têm preço de concorrente |
-| `precos_atuais` | Para até 50 produtos, o que a última rodada `CONCLUIDA` ou `SUSPEITA` de cada loja ativa viu; URL e vendedor só com `detalhes` |
-| `panorama_precos` | Indicadores de produtos, um grupo, uma marca ou o catálogo, por produto, grupo, marca ou loja: índice, gap para o menor, posição, cobertura, promoção, ruptura, mudanças e tendência |
+| `precos_atuais` | Para até 25 produtos, o que a última rodada `CONCLUIDA` ou `SUSPEITA` de cada loja ativa viu, com a unidade de venda, o preço à vista e o parcelado sem juros; URL e vendedor só com `detalhes` |
+| `panorama_precos` | Indicadores de produtos, um grupo, uma marca ou o catálogo, por produto, grupo, marca ou loja: índice, gap para o menor, posição, cobertura, promoção, ruptura, mudanças e tendência, com o índice à vista ao lado do índice |
 | `saude_coleta` | A última rodada de cada loja: situação, contagens, avisos, idade e cobertura do catálogo |
 
 `NAO_ENCONTRADO` quer dizer que a loja não vende o produto. `ERRO` quer dizer que a coleta falhou, e
 não se sabe o preço. As duas situações chegam separadas ao agente. Os indicadores usam só preços
 `OK`. Mudanças pedem 4 semanas de coleta e tendência pede 8: antes disso vêm vazias, e o panorama
-avisa.
+avisa. A tendência do piso fica indisponível até as semanas anteriores à unidade de venda saírem da
+janela de 8 semanas.
 
 ## Carga do catálogo
 

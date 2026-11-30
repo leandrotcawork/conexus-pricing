@@ -90,7 +90,7 @@ describe('scripts/migrar.ts', () => {
   test('a primeira execução aplica as migrações e a segunda não aplica nada', async () => {
     assert.match(
       primeiraSaida,
-      /^migrações aplicadas: 7 \S+_inicial \S+_roles \S+_fontes \S+_observacao_por_produto \S+_fontes_novas \S+_categoria \S+_rodada_viva$/m,
+      /^migrações aplicadas: 8 \S+_inicial \S+_roles \S+_fontes \S+_observacao_por_produto \S+_fontes_novas \S+_categoria \S+_rodada_viva \S+_condicoes$/m,
     )
     assert.match(primeiraSaida, /^senhas definidas: precos_coletor precos_leitor$/m)
     const segundaSaida = await descartavel.migrar()
@@ -199,6 +199,77 @@ describe('o banco recusa preço falso', () => {
       code: '23514',
       constraint: 'produto_nosso_preco_positivo',
     })
+  })
+})
+
+const COM_PRECO = { situacao: 'OK', precoCentavos: 100 } as const
+const A_VISTA = { precoAvistaCentavos: 100, avistaMeio: 'PIX', avistaOrigem: 'API' } as const
+
+describe('o banco recusa condição sem sentido', () => {
+  const casos = [
+    [
+      'condição de venda em quem não foi encontrado',
+      { situacao: 'NAO_ENCONTRADO', vendaPor: 'OUTRA' },
+      'observacao_condicoes_so_com_preco',
+    ],
+    [
+      'parcelas em quem não tem preço',
+      { situacao: 'SEM_PRECO', parcelasSemJuros: 2 },
+      'observacao_condicoes_so_com_preco',
+    ],
+    [
+      'm² numa venda que não é por m²',
+      { ...COM_PRECO, vendaPor: 'EMBALAGEM', m2PorCaixa: 2.5 },
+      'observacao_m2_so_por_m2',
+    ],
+    ['m² sem venda dita', { ...COM_PRECO, m2PorCaixa: 2.5 }, 'observacao_m2_so_por_m2'],
+    ['m² zero', { ...COM_PRECO, vendaPor: 'M2', m2PorCaixa: 0 }, 'observacao_m2_positivo'],
+    [
+      'à vista sem meio',
+      { ...COM_PRECO, ...A_VISTA, avistaMeio: null },
+      'observacao_avista_completo',
+    ],
+    [
+      'à vista sem origem',
+      { ...COM_PRECO, ...A_VISTA, avistaOrigem: null },
+      'observacao_avista_completo',
+    ],
+    ['meio sem preço à vista', { ...COM_PRECO, avistaMeio: 'PIX' }, 'observacao_avista_completo'],
+    [
+      'à vista acima do preço',
+      { ...COM_PRECO, ...A_VISTA, precoAvistaCentavos: 101 },
+      'observacao_avista_ate_o_preco',
+    ],
+    [
+      'à vista zero',
+      { ...COM_PRECO, ...A_VISTA, precoAvistaCentavos: 0 },
+      'observacao_avista_ate_o_preco',
+    ],
+    ['uma parcela só', { ...COM_PRECO, parcelasSemJuros: 1 }, 'observacao_parcelas_sem_juros'],
+  ] as const
+
+  for (const [nome, valores, restricao] of casos) {
+    test(nome, async () => {
+      const insercao = coletor
+        .insert(observacao)
+        .values({ ...valores, rodadaId: ids.rodadaDasRecusas, produtoId: ids.produto })
+      assert.deepEqual(await recusa(insercao), { code: '23514', constraint: restricao })
+    })
+  }
+
+  test('a linha com todas as condições entra, e o m² volta como número', async () => {
+    const condicoes = { vendaPor: 'M2', m2PorCaixa: 2.4425, parcelasSemJuros: 2 } as const
+    const [gravada] = await coletor
+      .insert(observacao)
+      .values({
+        ...COM_PRECO,
+        ...A_VISTA,
+        ...condicoes,
+        rodadaId: ids.rodadaDasRecusas,
+        produtoId: ids.produto,
+      })
+      .returning()
+    assert.partialDeepStrictEqual(gravada, { ...A_VISTA, ...condicoes })
   })
 })
 
