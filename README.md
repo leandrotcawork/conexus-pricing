@@ -425,7 +425,8 @@ As contagens não mostram os preços. Uma loja que publica preço de preenchimen
 
 Os testes respondem no lugar das lojas com respostas gravadas em `src/plataformas/<plataforma>/gravacoes/`,
 com preços, nomes, endereços, EANs e token trocados por inventados. Telha Norte, Condec e ABC ficam na
-própria pasta; cada outra loja, numa subpasta com o código dela, escolhida com `--destino`. Para gravar
+própria pasta; cada outra loja, numa subpasta com o código dela, e a busca inteligente da Telha Norte,
+em `busca-inteligente`, escolhidas com `--destino`. Para gravar
 de novo, com dois EANs que a loja vende:
 
 ```sh
