@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Fonte } from '../dominio/fonte.ts'
 import { PLATAFORMAS } from '../dominio/fonte.ts'
@@ -6,7 +6,7 @@ import { Ean, FonteCodigo, FonteId, ProdutoId, RodadaId } from '../dominio/marca
 import type { Observacao } from '../dominio/observacao.ts'
 import type { Aviso, Contagens } from '../dominio/rodada.ts'
 import type { Banco } from './conexao.ts'
-import { fonte, observacao, produto, rodada } from './tabelas.ts'
+import { fonte, observacao, produto, RODADA_VIVA, rodada } from './tabelas.ts'
 
 const LinhaDaFonte = z.object({
   id: FonteId,
@@ -30,34 +30,70 @@ type Tomada = {
 // pesquisa.py:21-47: tanto tempo sem sinal é processo morto; a rodada viva dá sinal a cada resposta
 const ORFA = sql`now() - interval '15 minutes'`
 
-export async function tomarRodada(
-  banco: Banco,
-  pedido: { readonly fonteId: FonteId; readonly agendadaPara: Date; readonly versao: string },
-): Promise<Tomada> {
-  const recomeco = { situacao: 'RODANDO', sinalEm: sql`now()` } as const
-  const [tomada] = await banco
-    .insert(rodada)
-    .values({ ...pedido, ...recomeco, iniciadaEm: sql`now()`, contagens: {}, avisos: [] })
-    .onConflictDoUpdate({
-      target: [rodada.fonteId, rodada.agendadaPara],
-      set: { ...recomeco, concluidaEm: null, versao: pedido.versao },
-      setWhere: or(
-        inArray(rodada.situacao, ['FALHOU', 'INTERROMPIDA']),
-        and(eq(rodada.situacao, 'RODANDO'), lt(rodada.sinalEm, ORFA)),
+type PedidoDeRodada = {
+  readonly fonteId: FonteId
+  readonly agendadaPara: Date
+  readonly versao: string
+}
+
+const RecusaDaRodadaViva = z.object({
+  cause: z.object({ code: z.literal('23505'), constraint: z.literal(RODADA_VIVA) }),
+})
+
+/** A órfã de outro horário deixa de contar como viva; a reentrega dela ainda a retoma. */
+async function soltarOrfas(banco: Banco, { fonteId, agendadaPara }: PedidoDeRodada) {
+  await banco
+    .update(rodada)
+    .set({ situacao: 'INTERROMPIDA', concluidaEm: sql`now()` })
+    .where(
+      and(
+        eq(rodada.fonteId, fonteId),
+        ne(rodada.agendadaPara, agendadaPara),
+        eq(rodada.situacao, 'RODANDO'),
+        lt(rodada.sinalEm, ORFA),
       ),
-    })
-    .returning({ id: rodada.id })
-  if (tomada) return { tipo: 'TOMADA', rodadaId: RodadaId.parse(tomada.id) }
-  const [existente] = await banco
-    .select({ id: rodada.id, situacao: rodada.situacao })
-    .from(rodada)
-    .where(and(eq(rodada.fonteId, pedido.fonteId), eq(rodada.agendadaPara, pedido.agendadaPara)))
-  if (!existente) throw new Error('a rodada em conflito sumiu')
-  const concluida = existente.situacao === 'CONCLUIDA' || existente.situacao === 'SUSPEITA'
-  return {
-    tipo: concluida ? 'JA_CONCLUIDA' : 'EM_ANDAMENTO',
-    rodadaId: RodadaId.parse(existente.id),
+    )
+}
+
+/** undefined quando o horário já tem rodada que não se retoma, ou a loja tem outra viva. */
+async function inserirOuRetomar(banco: Banco, pedido: PedidoDeRodada) {
+  const recomeco = { situacao: 'RODANDO', sinalEm: sql`now()` } as const
+  try {
+    const [tomada] = await banco
+      .insert(rodada)
+      .values({ ...pedido, ...recomeco, iniciadaEm: sql`now()`, contagens: {}, avisos: [] })
+      .onConflictDoUpdate({
+        target: [rodada.fonteId, rodada.agendadaPara],
+        set: { ...recomeco, concluidaEm: null, versao: pedido.versao },
+        setWhere: or(
+          inArray(rodada.situacao, ['FALHOU', 'INTERROMPIDA']),
+          and(eq(rodada.situacao, 'RODANDO'), lt(rodada.sinalEm, ORFA)),
+        ),
+      })
+      .returning({ id: rodada.id })
+    return tomada
+  } catch (erro) {
+    if (RecusaDaRodadaViva.safeParse(erro).success) return undefined
+    throw erro
   }
+}
+
+export async function tomarRodada(banco: Banco, pedido: PedidoDeRodada): Promise<Tomada> {
+  await soltarOrfas(banco, pedido)
+  const tomada = await inserirOuRetomar(banco, pedido)
+  if (tomada) return { tipo: 'TOMADA', rodadaId: RodadaId.parse(tomada.id) }
+  const doHorario = eq(rodada.agendadaPara, pedido.agendadaPara)
+  const linhas = await banco
+    .select({ id: rodada.id, situacao: rodada.situacao, doHorario: sql<boolean>`${doHorario}` })
+    .from(rodada)
+    .where(and(eq(rodada.fonteId, pedido.fonteId), or(doHorario, eq(rodada.situacao, 'RODANDO'))))
+  const mesma = linhas.find((linha) => linha.doHorario)
+  if (mesma?.situacao === 'CONCLUIDA' || mesma?.situacao === 'SUSPEITA') {
+    return { tipo: 'JA_CONCLUIDA', rodadaId: RodadaId.parse(mesma.id) }
+  }
+  const segura = linhas.find((linha) => linha.situacao === 'RODANDO') ?? mesma
+  if (!segura) throw new Error('a rodada em conflito sumiu')
+  return { tipo: 'EM_ANDAMENTO', rodadaId: RodadaId.parse(segura.id) }
 }
 
 const Pendente = z.object({ id: ProdutoId, ean: Ean })
