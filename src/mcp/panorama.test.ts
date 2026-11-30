@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
 import { z } from 'zod'
-import { abrirCondicoes, abrirHistorico, abrirUmaSemana } from '../banco/panorama-de-teste.ts'
+import {
+  abrirCondicoes,
+  abrirHistorico,
+  abrirTrocaDeUnidade,
+  abrirUmaSemana,
+} from '../banco/panorama-de-teste.ts'
 import { urlDoBancoDeTeste } from '../config.ts'
 import { conectar } from '../funcoes/mcp-de-teste.ts'
 
@@ -319,5 +324,20 @@ describe('o histórico do panorama', () => {
     const { erro, texto } = await cliente.chamar('panorama_precos', pedido)
     assert.equal(erro, true)
     assert.match(texto, /continuação inválida/)
+  })
+})
+
+describe('a tendência quando a loja troca a unidade', () => {
+  test('as semanas da caixa saem da série: o m² de agora não vira alta', async () => {
+    const troca = await abrirTrocaDeUnidade(urlDoBancoDeTeste())
+    const cliente = await conectar(troca.urlDoLeitor)
+    try {
+      const { total } = await panorama(TODOS, cliente)
+      // com a caixa de 285 reais nas quatro primeiras, o índice iria de 51,95 a 100
+      assert.deepEqual(total.tendencia, { variacaoPct: 0, inclinacaoPctSemana: 0 })
+    } finally {
+      await cliente.cliente.close()
+      await troca.apagar()
+    }
   })
 })

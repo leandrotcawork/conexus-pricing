@@ -27,7 +27,7 @@ tabela, gravado na última carga do catálogo.
 | --- | --- |
 | `venda.por = M2` | `preco` e `precoLista` são por m²; `venda.m2PorCaixa` diz o tamanho da caixa, quando a loja diz |
 | `venda.por = EMBALAGEM` | Preço de uma embalagem de medida desconhecida: fica fora dos índices; não compare |
-| `venda.por = OUTRA` | A loja publica uma unidade que não é área |
+| `venda.por = OUTRA` | A loja publica uma unidade que não é área, e o preço é o dessa unidade |
 | `venda = null` | A loja não diz como vende, ou a coleta é anterior a este campo |
 | `aVista` | Preço para pagar de uma vez, condicionado à forma de pagamento (`meio`), na unidade de `preco` |
 | `parcelasSemJuros` | O maior número de parcelas sem juros; cada parcela é `preco ÷ parcelas` |
@@ -55,8 +55,8 @@ de cada loja, fora os de `EMBALAGEM`; `k` é quantas lojas têm preço.
 | `emPromocao` | Preços abaixo do preço de lista que a própria loja declara | O preço baixo pode ser oferta |
 | `promocao` | `1 − preco ÷ precoLista` numa loja | 0,15 é 15% de desconto declarado |
 | `rupturaPct` | `SEM_ESTOQUE ÷ (OK + SEM_ESTOQUE)`, em %: só lojas que vendem o produto e mostraram o estoque; `NAO_ENCONTRADO`, `SEM_PRECO` e `ERRO` não contam; nulo sem nenhuma | Concorrente em falta não pressiona o preço |
-| `mudancas` | Cada par produto e loja contra a coleta anterior da loja, de outra semana, com a mesma `venda.por` nas duas | Quem mexe preço, e para onde |
-| `tendencia` | O índice nas 8 semanas mais novas: as 4 recentes contra as 4 anteriores, e a inclinação em % por semana | O mercado subindo ou descendo contra nós |
+| `mudancas` | Cada par produto e loja contra a coleta anterior da loja, de outra semana, com o preço na mesma base nas duas: `M2`, `EMBALAGEM`, ou as outras (`OUTRA` e nula) | Quem mexe preço, e para onde |
+| `tendencia` | O índice nas 8 semanas mais novas: as 4 recentes contra as 4 anteriores, e a inclinação em % por semana; cada loja só entra nas semanas em que o preço dela está na base de hoje, como em `mudancas` | O mercado subindo ou descendo contra nós |
 
 Nas linhas agregadas (grupo, marca, total), `indice` e `gapMenorPct` são médias simples dos produtos
 com preço (`indiceAVista`, só dos produtos com algum à vista), `amplitudePct` é a mediana, e `posicao` vem nula.

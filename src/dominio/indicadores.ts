@@ -38,6 +38,26 @@ function comparaveis(cotacoes: readonly Cotacao[]) {
   return cotacoes.flatMap((c) => (c.situacao === 'OK' && c.vendaPor !== 'EMBALAGEM' ? [c] : []))
 }
 
+/** A loja que não diz a unidade e a que diz uma que não é área nunca têm o preço dividido. */
+function naMesmaBase(a: CotacaoOk, b: CotacaoOk): boolean {
+  return (a.vendaPor ?? 'OUTRA') === (b.vendaPor ?? 'OUTRA')
+}
+
+/**
+ * As cotações na base de preço da cotação `OK` mais nova da mesma loja em `recentes`, a mais nova
+ * primeiro: a caixa de antes não entra na série do m² de agora.
+ */
+export function naBaseDe(
+  cotacoes: readonly Cotacao[],
+  recentes: readonly Cotacao[],
+): readonly Cotacao[] {
+  return cotacoes.filter((cotacao) => {
+    if (cotacao.situacao !== 'OK') return true
+    const atual = recentes.find((c) => c.loja === cotacao.loja && c.situacao === 'OK')
+    return atual?.situacao !== 'OK' || naMesmaBase(cotacao, atual)
+  })
+}
+
 export function precosDeConcorrente(cotacoes: readonly Cotacao[]): readonly number[] {
   return comparaveis(cotacoes).map(({ preco }) => preco)
 }
@@ -140,8 +160,8 @@ export function paresDePrecos(
   return agora.flatMap((atual) => {
     const anterior = antes.find(({ loja }) => loja === atual.loja)
     if (atual.situacao !== 'OK' || anterior?.situacao !== 'OK') return []
-    // preço de unidades diferentes: a passagem da caixa para o m² não é queda de preço
-    if (atual.vendaPor !== anterior.vendaPor) return []
+    // a passagem da caixa para o m² não é queda de preço
+    if (!naMesmaBase(atual, anterior)) return []
     return [{ antes: anterior.preco, agora: atual.preco }]
   })
 }

@@ -208,6 +208,12 @@ describe('Wake: a caixa e o m²', () => {
         cadastro.attributes = []
       },
     },
+    {
+      nome: 'fator diferente de 1 com outra unidade',
+      mudar: (cadastro: Gravado) => {
+        cadastro.attributes = [{ name: 'Unidade', value: 'CX' }]
+      },
+    },
   ]
   for (const { nome, mudar } of embalagens) {
     test(`${nome} é EMBALAGEM, com o preço da caixa sem divisão`, () => {
@@ -217,9 +223,10 @@ describe('Wake: a caixa e o m²', () => {
     })
   }
 
-  test('outra unidade não divide, mesmo com fator', () => {
-    const observacao = porArea((cadastro) => {
+  test('outra unidade, sem fator, é OUTRA e não divide', () => {
+    const observacao = porArea((cadastro, precos) => {
       cadastro.attributes = [{ name: 'Unidade', value: 'PC' }]
+      precos.multiplicationFactor = 1
     })
     assert.equal(observacao.preco, 1090)
     assert.deepEqual(observacao.condicoes.venda, { por: 'OUTRA' })

@@ -154,3 +154,23 @@ export async function abrirHistorico(urlBase: string) {
     },
   }
 }
+
+/** Oito semanas de um piso a 100 reais o m²: a ABC grava a caixa de 2,85 m² até a quarta. */
+export async function abrirTrocaDeUnidade(urlBase: string) {
+  const banco = await abrirBancoSemeado(urlBase, {
+    produtos: [{ ...item('1', { descricao: 'PISO UM' }), nossoPrecoCentavos: 10_000 }],
+  })
+  const semanas = [1, 2, 3, 4, 5, 6, 7, 8]
+  await banco.gravar(
+    semanas.flatMap((semana): readonly RodadaDeTeste[] => [
+      {
+        loja: 'abc',
+        em: diaDe(semana),
+        situacao: 'CONCLUIDA',
+        observadas: { 1: semana <= 4 ? ok(28_500) : porM2(10_000) },
+      },
+      { loja: 'condec', em: diaDe(semana), situacao: 'CONCLUIDA', observadas: { 1: ok(10_000) } },
+    ]),
+  )
+  return banco
+}

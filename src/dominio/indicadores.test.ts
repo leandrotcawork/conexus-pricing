@@ -113,6 +113,15 @@ describe('o que as lojas fazem', () => {
     assert.deepEqual(paresDePrecos(agora, antes), [{ antes: 60, agora: 70 }])
   })
 
+  test('a unidade que não é área tem a base de quem não diz a unidade: o par fica', () => {
+    const agora = [vendida('a', 110, 'OUTRA'), ok('b', 90), vendida('c', 50, 'EMBALAGEM')]
+    const antes = [ok('a', 100), vendida('b', 80, 'OUTRA'), ok('c', 50)]
+    assert.deepEqual(paresDePrecos(agora, antes), [
+      { antes: 100, agora: 110 },
+      { antes: 80, agora: 90 },
+    ])
+  })
+
   test('a embalagem de medida desconhecida não é preço de concorrente, nem à vista', () => {
     const cotacoes = [vendida('a', 100, 'M2'), vendida('b', 900, 'EMBALAGEM', 1)]
     assert.deepEqual(precosDeConcorrente(cotacoes), [100])

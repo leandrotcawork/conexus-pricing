@@ -6,12 +6,13 @@ import type { Cadastro } from './respostas.ts'
 
 function vendaDe({ attributes, prices }: Cadastro): Venda | null {
   const unidade = attributes?.find(({ name }) => name.trim().toLowerCase() === 'unidade')?.value
-  const fator = prices?.multiplicationFactor ?? 1
-  // sem a unidade, um fator não diz se a embalagem é medida em m²
-  if (unidade === undefined) return fator === 1 ? null : { por: 'EMBALAGEM' }
-  if (!/^m(2|²)$/i.test(unidade.trim())) return { por: 'OUTRA' }
-  const m2 = M2PorCaixa.safeParse(prices?.multiplicationFactor)
-  return m2.success ? { por: 'M2', m2PorCaixa: m2.data } : { por: 'EMBALAGEM' }
+  if (unidade !== undefined && /^m(2|²)$/i.test(unidade.trim())) {
+    const m2 = M2PorCaixa.safeParse(prices?.multiplicationFactor)
+    return m2.success ? { por: 'M2', m2PorCaixa: m2.data } : { por: 'EMBALAGEM' }
+  }
+  // fora do m², um fator não diz a medida da embalagem
+  if ((prices?.multiplicationFactor ?? 1) !== 1) return { por: 'EMBALAGEM' }
+  return unidade === undefined ? null : { por: 'OUTRA' }
 }
 
 type EmReais = (reais: number) => ReturnType<typeof centavosDeReais>

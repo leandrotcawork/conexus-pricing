@@ -12,6 +12,7 @@ import {
   mediana,
   mediaPonderada,
   mudancasDePreco,
+  naBaseDe,
   paresDePrecos,
   posicaoDe,
   precosAVista,
@@ -31,13 +32,21 @@ function semNulos(valores: readonly (number | null)[]): readonly number[] {
   return valores.filter((valor) => valor !== null)
 }
 
-/** O índice agregado de cada semana, só das semanas em que algum produto tem índice. */
+/**
+ * O índice agregado de cada semana, só das semanas em que algum produto tem índice. Cada loja entra
+ * só nas semanas em que o preço dela está na base de hoje.
+ */
 function serieDoIndice(produtos: readonly ProdutoNaAnalise[]) {
   const semanas = produtos[0]?.janela.map(({ semana }) => semana) ?? []
+  const recentes = produtos.map(({ atual, janela }) => [
+    ...atual,
+    ...janela.toReversed().flatMap(({ cotacoes }) => cotacoes),
+  ])
   return semanas.flatMap((semana, posicao) => {
-    const indices = produtos.map(({ nossoPreco, janela }) =>
-      indiceDePreco(nossoPreco, precosDeConcorrente(janela[posicao]?.cotacoes ?? [])),
-    )
+    const indices = produtos.map(({ nossoPreco, janela }, produto) => {
+      const naBase = naBaseDe(janela[posicao]?.cotacoes ?? [], recentes[produto] ?? [])
+      return indiceDePreco(nossoPreco, precosDeConcorrente(naBase))
+    })
     const indice = media(semNulos(indices))
     return indice === null ? [] : [{ semana, indice }]
   })
