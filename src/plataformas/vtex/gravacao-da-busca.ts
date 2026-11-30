@@ -1,4 +1,5 @@
 import { precosInventados } from '../gravacao.ts'
+import { PIX } from './condicoes.ts'
 import type { ItemDaBusca, OfertaDaBusca } from './respostas.ts'
 import { Pagina } from './respostas.ts'
 
@@ -33,7 +34,7 @@ function inventarOferta(
   const porCaixa = aVista.some((p) => Math.abs((p.Value ?? 0) - real * caixa.real) <= 0.01)
   const cheio = emReais(novo * (porCaixa ? caixa.inventada : 1))
   const prateleira = real * (porCaixa ? caixa.real : 1)
-  const noPix = aVista.find((p) => p.PaymentSystemName === 'Pix')?.Value
+  const noPix = aVista.find((p) => p.PaymentSystemName === PIX)?.Value
   const pixMenor = noPix !== undefined && noPix !== null && noPix < prateleira - 0.01
   return {
     Price: novo,
@@ -42,7 +43,7 @@ function inventarOferta(
     Installments: Installments && [
       parcela(1, 'Visa', cheio),
       parcela(10, 'Visa', emReais(cheio / 10)),
-      ...(noPix ? [parcela(1, 'Pix', pixMenor ? emReais(cheio * COM_DESCONTO) : cheio)] : []),
+      ...(noPix ? [parcela(1, PIX, pixMenor ? emReais(cheio * COM_DESCONTO) : cheio)] : []),
     ],
   }
 }

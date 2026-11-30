@@ -405,6 +405,7 @@ abaixo do preço, o à vista fica nulo. O `spotPrice` da rota não é usado: num
 o `Price` com o Pix 1x mais barato. Essa rota não diz `IsAvailable`; a disponibilidade vem de
 `AvailableQuantity` acima de zero.
 
+## Ensaiar um lote numa loja
 
 Antes de contar com uma loja, pergunte a ela um lote de EANs do catálogo, sem banco e sem Neon:
 

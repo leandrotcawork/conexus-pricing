@@ -38,13 +38,15 @@ function repeteOValor(reais: number, prateleira: number): boolean {
   return Math.abs(Math.round(reais * 100) - Math.round(prateleira * 100)) <= FOLGA_EM_CENTAVOS
 }
 
+/** O nome com que a loja publica o Pix entre as formas de pagamento. */
+export const PIX = 'Pix'
+
 type EmUmaVez = { readonly pix: boolean; readonly reais: number }
 
 function emUmaVez({ Installments }: OfertaDaBusca): readonly EmUmaVez[] {
   return (Installments ?? []).flatMap(({ NumberOfInstallments, PaymentSystemName, Value }) => {
-    const nome = PaymentSystemName?.trim()
-    if (NumberOfInstallments !== 1 || !nome || !Value || Value <= 0) return []
-    return [{ pix: /^pix$/i.test(nome), reais: Value }]
+    if (NumberOfInstallments !== 1 || !PaymentSystemName || !Value || Value <= 0) return []
+    return [{ pix: PaymentSystemName === PIX, reais: Value }]
   })
 }
 
