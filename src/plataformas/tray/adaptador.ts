@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { SEM_CONDICOES } from '../../dominio/condicoes.ts'
 import type { Ean } from '../../dominio/marcas.ts'
 import { centavosDeReais } from '../../dominio/marcas.ts'
 import type { LeituraLote, PedidoHttp, RespostaHttp } from '../contrato.ts'
 import { criarAdaptador, invalido, lerCorpo, porEan, UrlHttps } from '../leitura.ts'
+import { condicoesDe } from './condicoes.ts'
 import { Busca } from './respostas.ts'
 
 const ROTA = '/web_api/products'
@@ -34,7 +34,7 @@ function ofertasPublicadas(busca: Busca) {
         disponivel: cadastro.available === '1',
         vendedor: null,
         url: cadastro.url.https,
-        condicoes: SEM_CONDICOES,
+        condicoes: condicoesDe(cadastro),
       },
     }
   })

@@ -6,6 +6,11 @@ const Reais = z
   .regex(/^\d+(\.\d+)?$/)
   .transform(Number)
 
+const Inteiro = z.string().regex(/^\d+$/).transform(Number)
+
+/** Uma forma de pagamento, com o máximo de parcelas dela e a taxa. */
+const FormaDePagamento = z.object({ plots: Inteiro, tax: Reais })
+
 export const Busca = z.object({
   paging: z.object({ total: z.number().int() }),
   Products: z.array(
@@ -16,8 +21,10 @@ export const Busca = z.object({
         promotional_price: Reais,
         available: z.enum(['0', '1']),
         url: z.object({ https: z.string() }),
+        payment_option_details: z.array(FormaDePagamento).nullish(),
       }),
     }),
   ),
 })
 export type Busca = z.infer<typeof Busca>
+export type Cadastro = Busca['Products'][number]['Product']
