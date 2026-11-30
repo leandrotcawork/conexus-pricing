@@ -1,4 +1,4 @@
-www.telhanorte.com.br · GET /api/catalog_system/pub/products/search?fq=alternateIds_Ean:2000000000011&fq=alternateIds_Ean:2000000000012&_from=0&_to=0 · 2026-11-25
+www.telhanorte.com.br · GET /api/catalog_system/pub/products/search?fq=alternateIds_Ean:2000000000011&fq=alternateIds_Ean:2000000000012&_from=0&_to=0 · 2026-11-30
 HTTP 206
 content-type: application/json; charset=utf-8
 resources: 0-0/2
@@ -9,13 +9,25 @@ resources: 0-0/2
     "items": [
       {
         "ean": "2000000000011",
+        "measurementUnit": "m²",
+        "unitMultiplier": 2.5,
         "sellers": [
           {
             "sellerName": "Vendedor inventado",
             "commertialOffer": {
               "Price": 10.9,
               "ListPrice": 10.9,
-              "IsAvailable": true
+              "IsAvailable": true,
+              "Installments": [
+                {
+                  "NumberOfInstallments": 1,
+                  "InterestRate": 0
+                },
+                {
+                  "NumberOfInstallments": 10,
+                  "InterestRate": 0
+                }
+              ]
             }
           }
         ]
