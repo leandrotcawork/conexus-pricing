@@ -64,7 +64,8 @@ async function inserirOuRetomar(banco: Banco, pedido: PedidoDeRodada) {
       .values({ ...pedido, ...recomeco, iniciadaEm: sql`now()`, contagens: {}, avisos: [] })
       .onConflictDoUpdate({
         target: [rodada.fonteId, rodada.agendadaPara],
-        set: { ...recomeco, concluidaEm: null, versao: pedido.versao },
+        // o início recomeça junto: a duração é a da entrega que fecha, sem a espera pela reentrega
+        set: { ...recomeco, iniciadaEm: sql`now()`, concluidaEm: null, versao: pedido.versao },
         setWhere: or(
           inArray(rodada.situacao, ['FALHOU', 'INTERROMPIDA']),
           and(eq(rodada.situacao, 'RODANDO'), lt(rodada.sinalEm, ORFA)),
