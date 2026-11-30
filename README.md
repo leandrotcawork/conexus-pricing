@@ -104,6 +104,9 @@ A publicação não roda no CI. Cada uma é feita à mão, com a autorização d
    npx neon deploy --env .env.local
    ```
 
+   Toda publicação liga os gatilhos das lojas que não estão em `PAUSADAS`, no `neon.ts`. Para publicar
+   com a agenda desligada, ponha os 7 códigos de loja em `PAUSADAS`.
+
    Num banco que já tinha o catálogo, rode a [carga](#carga-do-catálogo) de novo depois de migrar:
    até lá os produtos ficam sem grupo, classe e venda, e o índice ponderado vem vazio.
 
