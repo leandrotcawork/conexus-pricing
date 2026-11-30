@@ -26,12 +26,7 @@ export async function rodadasDasPrincipais(banco: Banco) {
     })
     .from(rodada)
     .innerJoin(fonte, eq(fonte.id, rodada.fonteId))
-    .where(
-      and(
-        inArray(fonte.codigo, [...LOJAS_PRINCIPAIS]),
-        inArray(rodada.situacao, COM_PRECOS),
-      ),
-    )
+    .where(and(inArray(fonte.codigo, [...LOJAS_PRINCIPAIS]), inArray(rodada.situacao, COM_PRECOS)))
     .orderBy(desc(rodada.agendadaPara))
   return z.array(RodadaDaLoja).parse(linhas)
 }

@@ -92,8 +92,8 @@ A publicação não roda no CI. Cada uma é feita à mão, com a autorização d
    `openssl rand -hex 24` gera um valor que o Neon aceita como senha e que não precisa de escape na URL.
 
 3. Aplique as migrações. Num banco que já coletava, leia antes [a migração de uma rodada viva por
-   loja](#antes-de-migrar-uma-rodada-viva-por-loja). O comando cria o que falta e define a senha de cada role a partir da URL
-   correspondente. Rodar de novo não aplica nada.
+   loja](#antes-de-migrar-uma-rodada-viva-por-loja). O comando cria o que falta e define a senha de
+   cada role a partir da URL correspondente. Rodar de novo não aplica nada.
 
    ```sh
    npm run migrar
