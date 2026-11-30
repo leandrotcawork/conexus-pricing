@@ -6,11 +6,12 @@ que serve o MCP.
 
 ## Estado
 
-Etapa E4b. A carga do catálogo lê o Sankhya e grava os grupos de produto e os produtos, cada um com
+Etapa E5, no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava os grupos de produto e os produtos, cada um com
 o grupo, a classe ABC e a venda de 12 meses. A Function de coleta roda a rodada de uma loja quando o
 gatilho do Neon a chama: pergunta a ela cada produto do catálogo e grava o que ela respondeu. A
 Function de MCP serve cinco ferramentas de leitura, com os indicadores contra a concorrência já
-calculados, e a skill que ensina a analisá-los. A agenda semanal (E5) ainda não existe aqui. As
+calculados, e a skill que ensina a analisá-los. O `neon.ts` declara a [agenda
+semanal](#agenda-semanal), um gatilho por loja. A paridade com o MetalPrice ainda não está aqui. As
 migrações criam o schema `precos`, as duas roles e as lojas abaixo.
 
 | Código | Loja | Plataforma |
@@ -96,7 +97,7 @@ A publicação não roda no CI. Cada uma é feita à mão, com a autorização d
    npm run migrar
    ```
 
-4. Publique as duas Functions:
+4. Publique as duas Functions e a [agenda semanal](#agenda-semanal):
 
    ```sh
    npx neon deploy --env .env.local
@@ -252,6 +253,44 @@ carga para em `DPI-1047` e não grava nada.
 Rodar de novo atualiza grupos e produtos pelo código e não cria linha repetida. Um produto que saiu
 do recorte, ou um grupo que saiu do Sankhya, continua na tabela.
 
+## Agenda semanal
+
+O `neon.ts` declara um gatilho por loja, `coleta-<código>`, que chama `POST /<código>` toda
+segunda-feira. A lista de lojas vem das migrações: a primeira começa às 09:00 UTC (6h em Brasília) e
+cada uma das seguintes, 30 minutos depois, na ordem em que as migrações as criam. O
+`npx neon deploy` cria os gatilhos que faltam e atualiza os que mudaram. `npx neon triggers list`
+mostra o que está no ar.
+
+A migração `rodada_viva` impede duas rodadas `RODANDO` da mesma loja. Ela falha num banco que já
+tenha duas: feche uma antes de migrar.
+
+### Pausar e religar uma loja
+
+O interruptor é a lista `PAUSADAS` do `neon.ts`. Para pausar, ponha o código da loja nela e publique
+de novo: o gatilho fica no Neon, desligado, e as rodadas e os preços continuam no banco. Para religar,
+tire o código e publique. Um código que não existe faz a publicação falhar.
+
+Para parar uma loja sem publicar, use o id que o `list` mostra:
+
+```sh
+npx neon triggers disable <id do gatilho>
+npx neon triggers enable <id do gatilho>
+```
+
+Essa mudança vale só até a publicação seguinte, que volta a impor o que está no `neon.ts`.
+
+### Medir o que só cada loja nova acha
+
+```sh
+LEITOR_DATABASE_URL=<url da role de leitura> node scripts/exclusivos.ts
+```
+
+As principais são a Telha Norte, a Condec e a ABC. Para cada uma das outras lojas ativas, o script
+conta os produtos `OK` na última rodada `CONCLUIDA` dela que não têm `OK` na última `CONCLUIDA` de
+nenhuma principal. Ele mostra a data de cada rodada usada: confira se são da mesma semana. Se uma
+principal não tiver rodada `CONCLUIDA`, ele não mede, porque a conta sairia inflada. O script só lê o
+banco.
+
 ## Rodar uma loja à mão
 
 Cada loja tem uma rota na Function de coleta, `POST /<código>`. Só o gatilho do Neon consegue
@@ -266,11 +305,19 @@ npx neon triggers list
 npx neon triggers delete <id do gatilho>
 ```
 
+A publicação não apaga um gatilho que não está no `neon.ts`: o manual fica até o `delete`.
+
 A rodada fica em `precos.rodada`, com a situação, as contagens por situação e os avisos. Uma rodada
 sem nenhum `OK` e com algum `ERRO` fecha como `FALHOU`, com o aviso `NENHUM_OK`: ela não vira preço
 atual nem base de comparação, e a loja é perguntada de novo na rodada seguinte. Entregar o mesmo
 horário outra vez não a duplica. Uma rodada para de pedir à loja aos 13 minutos. O que não coube
 fica para a entrega seguinte, que o Neon faz sozinho depois da resposta 503.
+
+Cada loja tem uma rodada viva de cada vez. Enquanto uma dá sinal, a entrega de outro horário recebe
+503 e volta depois. Uma rodada 15 minutos sem sinal é órfã: ela não segura as outras, fecha como
+`INTERROMPIDA` quando chega outro horário, e a reentrega dela ainda a retoma. `iniciada_em`
+recomeça na retomada, então `concluida_em − iniciada_em` é a duração da entrega que fechou, e não da
+rodada inteira.
 
 ## Ensaiar um lote numa loja
 
