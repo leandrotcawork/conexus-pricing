@@ -87,6 +87,7 @@ export async function abrirBancoDeRodada(urlBase: string) {
     dono,
     ...consultas(dono),
     urlDoColetor: descartavel.urls.coletor,
+    urlDoLeitor: descartavel.urls.leitor,
     darTokenReservaAAbc,
     /** Mais produtos, cada um com o seu EAN, até o fim do `await using`. */
     async crescerCatalogo(quantos: number) {
