@@ -43,18 +43,12 @@ function naMesmaBase(a: CotacaoOk, b: CotacaoOk): boolean {
   return (a.vendaPor ?? 'OUTRA') === (b.vendaPor ?? 'OUTRA')
 }
 
-/**
- * As cotações na base de preço da cotação `OK` mais nova da mesma loja em `recentes`, a mais nova
- * primeiro: a caixa de antes não entra na série do m² de agora.
- */
-export function naBaseDe(
-  cotacoes: readonly Cotacao[],
-  recentes: readonly Cotacao[],
-): readonly Cotacao[] {
-  return cotacoes.filter((cotacao) => {
-    if (cotacao.situacao !== 'OK') return true
-    const atual = recentes.find((c) => c.loja === cotacao.loja && c.situacao === 'OK')
-    return atual?.situacao !== 'OK' || naMesmaBase(cotacao, atual)
+/** Das cotações, a mais nova primeiro: alguma loja já teve o preço numa base que não é a de hoje. */
+export function trocouDeBase(daMaisNova: readonly Cotacao[]): boolean {
+  const lidas = daMaisNova.flatMap((c) => (c.situacao === 'OK' ? [c] : []))
+  return lidas.some((cotacao) => {
+    const atual = lidas.find(({ loja }) => loja === cotacao.loja)
+    return atual !== undefined && !naMesmaBase(cotacao, atual)
   })
 }
 

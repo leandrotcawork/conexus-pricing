@@ -155,22 +155,32 @@ export async function abrirHistorico(urlBase: string) {
   }
 }
 
-/** Oito semanas de um piso a 100 reais o m²: a ABC grava a caixa de 2,85 m² até a quarta. */
+/**
+ * Oito semanas de um piso sem mudança de preço: até a quarta, a ABC grava a caixa de 2,85 m² e a
+ * Telha Norte não diz a unidade; depois, as duas gravam o m².
+ */
 export async function abrirTrocaDeUnidade(urlBase: string) {
   const banco = await abrirBancoSemeado(urlBase, {
-    produtos: [{ ...item('1', { descricao: 'PISO UM' }), nossoPrecoCentavos: 10_000 }],
+    produtos: [{ ...item('1', { descricao: 'PISO UM' }), nossoPrecoCentavos: 25_000 }],
   })
   const semanas = [1, 2, 3, 4, 5, 6, 7, 8]
   await banco.gravar(
-    semanas.flatMap((semana): readonly RodadaDeTeste[] => [
-      {
-        loja: 'abc',
-        em: diaDe(semana),
-        situacao: 'CONCLUIDA',
-        observadas: { 1: semana <= 4 ? ok(28_500) : porM2(10_000) },
-      },
-      { loja: 'condec', em: diaDe(semana), situacao: 'CONCLUIDA', observadas: { 1: ok(10_000) } },
-    ]),
+    semanas.flatMap((semana) => {
+      const antiga = semana <= 4
+      const lojas = {
+        abc: antiga ? ok(75_493) : porM2(26_489),
+        telhanorte: antiga ? ok(26_490) : porM2(26_490),
+        condec: ok(30_000),
+      }
+      return Object.entries(lojas).map(
+        ([loja, observada]): RodadaDeTeste => ({
+          loja,
+          em: diaDe(semana),
+          situacao: 'CONCLUIDA',
+          observadas: { 1: observada },
+        }),
+      )
+    }),
   )
   return banco
 }

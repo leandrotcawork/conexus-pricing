@@ -79,7 +79,8 @@ const Linha = z.object({
     .nullable()
     .describe(
       'Do índice nas 8 semanas mais novas, com o nosso preço de hoje: as 4 recentes contra as 4 ' +
-        'anteriores, e a inclinação em % por semana; null sem índice nas 8.',
+        'anteriores, e a inclinação em % por semana; null sem índice nas 8, ou se alguma loja mudou ' +
+        'a unidade de venda dentro delas.',
     ),
 })
 
@@ -91,7 +92,8 @@ export const panoramaPrecos = {
     'por produto, grupo ou loja: índice (nosso ÷ mediana × 100), gap para o menor, posição, ' +
     'cobertura, share de menor preço, promoção, ruptura, mudanças e tendência. Só entram preços ' +
     'OK. Indicador sem base suficiente vem null; semanasComColeta diz quanto histórico há, e ' +
-    'historico avisa quando ainda não há semanas suficientes para mudanças ou tendência.',
+    'historico avisa quando ainda não há semanas suficientes para mudanças ou tendência, ou ' +
+    'quando uma troca de unidade de venda deixa a tendência indisponível.',
   entrada: z.object({
     escopo: Escopo,
     agruparPor: z.enum(AGRUPAMENTOS).default('produto'),
@@ -107,7 +109,10 @@ export const panoramaPrecos = {
     historico: z
       .string()
       .nullable()
-      .describe('Diz o que ainda não tem semanas suficientes; null quando há para tudo.'),
+      .describe(
+        'Diz o que ainda não tem semanas suficientes, ou que a tendência está indisponível por ' +
+          'troca de unidade de venda; null quando há para tudo.',
+      ),
     total: Linha.omit({ chave: true, nome: true, posicao: true }),
     linhas: z.array(Linha),
     naoEncontrados: z.array(z.string()),

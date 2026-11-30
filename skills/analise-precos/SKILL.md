@@ -56,7 +56,7 @@ de cada loja, fora os de `EMBALAGEM`; `k` é quantas lojas têm preço.
 | `promocao` | `1 − preco ÷ precoLista` numa loja | 0,15 é 15% de desconto declarado |
 | `rupturaPct` | `SEM_ESTOQUE ÷ (OK + SEM_ESTOQUE)`, em %: só lojas que vendem o produto e mostraram o estoque; `NAO_ENCONTRADO`, `SEM_PRECO` e `ERRO` não contam; nulo sem nenhuma | Concorrente em falta não pressiona o preço |
 | `mudancas` | Cada par produto e loja contra a coleta anterior da loja, de outra semana, com o preço na mesma base nas duas: `M2`, `EMBALAGEM`, ou as outras (`OUTRA` e nula) | Quem mexe preço, e para onde |
-| `tendencia` | O índice nas 8 semanas mais novas: as 4 recentes contra as 4 anteriores, e a inclinação em % por semana; cada loja só entra nas semanas em que o preço dela está na base de hoje, como em `mudancas` | O mercado subindo ou descendo contra nós |
+| `tendencia` | O índice nas 8 semanas mais novas: as 4 recentes contra as 4 anteriores, e a inclinação em % por semana | O mercado subindo ou descendo contra nós |
 
 Nas linhas agregadas (grupo, marca, total), `indice` e `gapMenorPct` são médias simples dos produtos
 com preço (`indiceAVista`, só dos produtos com algum à vista), `amplitudePct` é a mediana, e `posicao` vem nula.
@@ -95,6 +95,8 @@ Na linha de uma loja, os indicadores comparam o nosso preço só com ela. A exce
 
 - Com menos de 4 semanas de coleta não há mudanças; com menos de 8 não há tendência. O panorama
   manda `null` e explica em `historico`. Não estime nem preencha.
+- A tendência do piso fica indisponível (`null`, com o motivo em `historico`) até as semanas
+  anteriores à unidade de venda saírem da janela de 8 semanas.
 - Com uma coleta só, não diga que um preço subiu, caiu, está estável ou é sazonal.
 - A tendência e as mudanças usam o nosso preço de hoje: mostram o movimento dos concorrentes, não o
   do nosso preço.

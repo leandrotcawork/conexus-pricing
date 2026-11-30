@@ -2,7 +2,12 @@ import type { Leituras, ProdutoLido } from '../banco/leituras.ts'
 import { montarAnalise, rodadasDaAnalise } from '../dominio/analise.ts'
 import type { ArvoreDeGrupos } from '../dominio/grupo.ts'
 import { arvoreDeGrupos } from '../dominio/grupo.ts'
-import { indicadoresDe, linhasDoPanorama, ordenar } from '../dominio/panorama.ts'
+import {
+  indicadoresDe,
+  linhasDoPanorama,
+  ordenar,
+  trocaDeBaseNaJanela,
+} from '../dominio/panorama.ts'
 import { SEMANAS_PARA_MUDANCAS, SEMANAS_PARA_TENDENCIA, serieSemanal } from '../dominio/semanas.ts'
 import { continuacaoDe, lerContinuacao } from './continuacao.ts'
 import type { panoramaPrecos } from './ferramentas-de-mercado.ts'
@@ -27,6 +32,8 @@ async function produtosDoEscopo(
   }
   return { produtos: await leituras.buscar({ busca }), naoEncontrados: [] }
 }
+
+const TROCA_DE_UNIDADE = `a tendência fica indisponível nas linhas em que alguma loja mudou a unidade de venda dentro da janela de ${SEMANAS_PARA_TENDENCIA} semanas`
 
 function semanasQueFaltam(semanas: number): string | null {
   if (semanas >= SEMANAS_PARA_TENDENCIA) return null
@@ -71,7 +78,9 @@ export async function responderPanorama(
   const fim = inicio + limite
   return respondida({
     semanasComColeta,
-    historico: semanasQueFaltam(semanasComColeta),
+    historico:
+      semanasQueFaltam(semanasComColeta) ??
+      (trocaDeBaseNaJanela(produtos) ? TROCA_DE_UNIDADE : null),
     total: indicadoresDe(produtos, semanasComColeta),
     linhas: ordenadas.slice(inicio, fim),
     naoEncontrados: doEscopo.naoEncontrados,

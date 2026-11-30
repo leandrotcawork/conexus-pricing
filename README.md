@@ -194,7 +194,8 @@ Mastra prefixa o nome do servidor nas ferramentas (`precos_buscar_produtos`).
 `NAO_ENCONTRADO` quer dizer que a loja não vende o produto. `ERRO` quer dizer que a coleta falhou, e
 não se sabe o preço. As duas situações chegam separadas ao agente. Os indicadores usam só preços
 `OK`. Mudanças pedem 4 semanas de coleta e tendência pede 8: antes disso vêm vazias, e o panorama
-avisa.
+avisa. A tendência do piso fica indisponível até as semanas anteriores à unidade de venda saírem da
+janela de 8 semanas.
 
 ## Carga do catálogo
 
