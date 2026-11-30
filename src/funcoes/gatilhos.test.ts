@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { loadConfigFromFile, resolveConfig } from '@neon/config/v1'
+import { gatilhosSemanais } from '../../neon.ts'
 import { fontesDasMigracoes } from '../../scripts/fontes.ts'
 
 const NEON_TS = fileURLToPath(new URL('../../neon.ts', import.meta.url))
@@ -47,5 +48,18 @@ describe('a agenda declarada no neon.ts', () => {
       const anterior = ordenados[indice - 1]
       if (anterior !== undefined) assert.ok(minuto - anterior >= 30, ordenados.join(' '))
     }
+  })
+})
+
+describe('o interruptor das lojas', () => {
+  test('a loja pausada continua declarada, desligada, e as outras ficam ligadas', () => {
+    const gatilhos = Object.entries(gatilhosSemanais(['balaroti']))
+    assert.equal(gatilhos.length, fontesDasMigracoes().length)
+    const desligados = gatilhos.filter(([, gatilho]) => !gatilho.enabled).map(([nome]) => nome)
+    assert.deepEqual(desligados, ['coleta-balaroti'])
+  })
+
+  test('um código que não existe é recusado, e não ignorado', () => {
+    assert.throws(() => gatilhosSemanais(['lojaquenaoexiste']), /lojaquenaoexiste/)
   })
 })

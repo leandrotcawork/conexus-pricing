@@ -19,9 +19,9 @@ const PRIMEIRA_RODADA_MIN = 9 * 60
 const ENTRE_LOJAS_MIN = 30
 
 /** Um por loja das migrações, na ordem delas: uma loja nova não muda o horário das outras. */
-function gatilhosSemanais() {
+export function gatilhosSemanais(pausadas: readonly string[]) {
   const lojas = fontesDasMigracoes().map(({ codigo }) => String(codigo))
-  const desconhecida = PAUSADAS.find((pausada) => !lojas.includes(pausada))
+  const desconhecida = pausadas.find((pausada) => !lojas.includes(pausada))
   if (desconhecida) throw new Error(`PAUSADAS tem uma loja que não existe: ${desconhecida}`)
   return Object.fromEntries(
     lojas.map((loja, ordem) => {
@@ -32,7 +32,7 @@ function gatilhosSemanais() {
         functionPath: `/${loja}`,
         cron: `${minuto % 60} ${Math.floor(minuto / 60)} * * 1`,
         // declarado sempre: cada publicação impõe o que está no arquivo
-        enabled: !PAUSADAS.includes(loja),
+        enabled: !pausadas.includes(loja),
       }
       return [`coleta-${loja}`, gatilho] as const
     }),
@@ -40,7 +40,7 @@ function gatilhosSemanais() {
 }
 
 export default defineConfig({
-  triggers: gatilhosSemanais(),
+  triggers: gatilhosSemanais(PAUSADAS),
   functions: {
     coleta: {
       name: 'coleta de precos',
