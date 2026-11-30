@@ -45,7 +45,7 @@ export function condicoesNaoAdmitemEstadoSemSentido(preco: Centavos, m2PorCaixa:
   // @ts-expect-error à vista exige a origem
   como<AVista>({ preco, meio: 'PIX' })
   // @ts-expect-error m² por caixa nasce de parse (code C23)
-  como<M2PorCaixa>(2.85)
+  como<M2PorCaixa>(2.5)
 }
 
 export function rotuloDeCadaSituacao(

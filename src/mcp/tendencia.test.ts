@@ -24,7 +24,7 @@ describe('a tendência quando a loja troca a unidade', () => {
           agruparPor: 'loja',
         }),
       )
-      // só com a Condec nas semanas antigas, o índice iria de 83,3 a 94,4 sem preço nenhum mudar
+      // só com a Condec nas semanas antigas, o índice iria de 66,7 a 83,3 sem preço nenhum mudar
       assert.equal(total.tendencia, null)
       assert.match(historico ?? '', /mudou a unidade de venda/)
       const porLoja = linhas.map(({ chave, tendencia }) => [chave, tendencia])

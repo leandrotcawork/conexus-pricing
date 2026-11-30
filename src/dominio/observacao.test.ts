@@ -82,7 +82,7 @@ describe('decidir', () => {
 
 describe('as condições da oferta', () => {
   const porM2: Condicoes = {
-    venda: { por: 'M2', m2PorCaixa: M2PorCaixa.parse(2.85) },
+    venda: { por: 'M2', m2PorCaixa: M2PorCaixa.parse(2.5) },
     aVista: { preco: centavos(700), meio: 'PIX', origem: 'API' },
     parcelasSemJuros: 10,
   }
