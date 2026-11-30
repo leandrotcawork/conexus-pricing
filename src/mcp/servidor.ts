@@ -92,6 +92,7 @@ export function criarMcp(urlDoBanco: string) {
       catalogo.attach(servidor)
       return servidor
     },
-    { onerror: (erro) => console.error('mcp:', erro) },
+    // sem escuta: o Neon cobra enquanto o stream de subscriptions/listen fica aberto
+    { maxSubscriptions: 0, onerror: (erro) => console.error('mcp:', erro) },
   )
 }

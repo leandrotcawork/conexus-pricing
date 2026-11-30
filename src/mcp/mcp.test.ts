@@ -109,6 +109,53 @@ describe('o que o agente vê', () => {
   })
 })
 
+describe('a conexão de escuta', () => {
+  // o Neon cobra enquanto a resposta fica aberta: um stream de listen gasta sem ninguém consultar
+  test('subscriptions/listen é recusado sem abrir stream, e as ferramentas respondem', async () => {
+    const funcao = criarFuncaoMcp({ urlDoBanco: SEM_BANCO, token: TOKEN })
+    const versao = '2026-07-28'
+    const pedido = new Request(ENDERECO, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${TOKEN}`,
+        accept: 'application/json, text/event-stream',
+        'content-type': 'application/json',
+        'mcp-protocol-version': versao,
+        'mcp-method': 'subscriptions/listen',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'subscriptions/listen',
+        params: {
+          notifications: { toolsListChanged: true },
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': versao,
+            'io.modelcontextprotocol/clientInfo': { name: 'teste', version: '1.0.0' },
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      }),
+    })
+    const resposta = await funcao.fetch(pedido)
+    const tipo = resposta.headers.get('content-type') ?? ''
+    // ler um stream aberto não termina: fecha antes de o teste falhar
+    if (!tipo.startsWith('application/json')) await resposta.body?.cancel()
+    assert.match(tipo, /^application\/json/)
+    assert.deepEqual(await resposta.json(), {
+      jsonrpc: '2.0',
+      id: 1,
+      error: { code: -32603, message: 'Subscription limit reached' },
+    })
+
+    const moderno = await conectar(banco.urlDoLeitor, {
+      versionNegotiation: { mode: { pin: versao } },
+    })
+    await moderno.responder('saude_coleta', {})
+    await moderno.cliente.close()
+  })
+})
+
 describe('a skill servida pelo MCP', () => {
   const versoes = [
     ['2025', {}],

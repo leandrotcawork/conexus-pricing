@@ -150,6 +150,9 @@ claude mcp list
 
 O Claude Code guarda o cabeçalho na própria configuração, fora deste repositório.
 
+O servidor não mantém conexão de escuta: recusa `subscriptions/listen`. Depois de publicar uma
+ferramenta nova, reconecte a sessão com `/mcp`.
+
 No claude.ai e no app, o conector personalizado envia um cabeçalho fixo pela seção **Request
 headers**, em beta: nome `authorization`, valor `Bearer ` seguido do token, sem login. Se a seção não
 aparecer, a conta ainda não tem o recurso. Ver
