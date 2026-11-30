@@ -2,6 +2,11 @@
 import { z } from 'zod'
 import type { Centavos } from './marcas.ts'
 
+/** As uniões em valor, para os enums do banco e do contrato. */
+export const VENDAS_POR = ['M2', 'EMBALAGEM', 'OUTRA'] as const
+export const MEIOS_A_VISTA = ['PIX', 'A_VISTA'] as const
+export const ORIGENS_A_VISTA = ['API', 'DERIVADO_DA_LOJA'] as const
+
 /** As casas da coluna `m2_por_caixa`. */
 const ESCALA_DO_M2 = 10_000
 
@@ -21,14 +26,13 @@ export type M2PorCaixa = z.infer<typeof M2PorCaixa>
  */
 export type Venda =
   | { readonly por: 'M2'; readonly m2PorCaixa: M2PorCaixa | null }
-  | { readonly por: 'EMBALAGEM' }
-  | { readonly por: 'OUTRA' }
+  | { readonly por: Exclude<(typeof VENDAS_POR)[number], 'M2'> }
 
 /** Pagar de uma vez, condicionado à forma de pagamento; na mesma unidade do preço. */
 export type AVista = {
   readonly preco: Centavos
-  readonly meio: 'PIX' | 'A_VISTA'
-  readonly origem: 'API' | 'DERIVADO_DA_LOJA'
+  readonly meio: (typeof MEIOS_A_VISTA)[number]
+  readonly origem: (typeof ORIGENS_A_VISTA)[number]
 }
 
 export type Condicoes = {

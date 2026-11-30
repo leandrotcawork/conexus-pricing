@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import {
   bigint,
   boolean,
@@ -7,6 +8,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgSchema,
   primaryKey,
   text,
@@ -14,6 +16,7 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
+import { MEIOS_A_VISTA, ORIGENS_A_VISTA, VENDAS_POR } from '../dominio/condicoes.ts'
 import { PLATAFORMAS } from '../dominio/fonte.ts'
 import { SITUACOES_OBSERVACAO } from '../dominio/observacao.ts'
 import { CLASSES } from '../dominio/recorte.ts'
@@ -27,6 +30,9 @@ export const plataforma = precos.enum('plataforma', PLATAFORMAS)
 export const situacaoRodada = precos.enum('situacao_rodada', SITUACOES_RODADA)
 export const situacaoObservacao = precos.enum('situacao_observacao', SITUACOES_OBSERVACAO)
 export const classe = precos.enum('classe', CLASSES)
+export const vendaPor = precos.enum('venda_por', VENDAS_POR)
+export const meioAVista = precos.enum('meio_avista', MEIOS_A_VISTA)
+export const origemAVista = precos.enum('origem_avista', ORIGENS_A_VISTA)
 
 export const RODADA_VIVA = 'rodada_uma_viva_por_loja'
 
@@ -116,6 +122,42 @@ export const rodada = precos.table(
   ],
 )
 
+type ColunasComCondicoes = Record<
+  | 'situacao'
+  | 'precoCentavos'
+  | 'vendaPor'
+  | 'm2PorCaixa'
+  | 'precoAvistaCentavos'
+  | 'avistaMeio'
+  | 'avistaOrigem'
+  | 'parcelasSemJuros',
+  AnyPgColumn
+>
+
+function checksDasCondicoes(t: ColunasComCondicoes) {
+  return [
+    check(
+      'observacao_condicoes_so_com_preco',
+      sql`${t.situacao} IN ('OK', 'SEM_ESTOQUE') OR (${t.vendaPor} IS NULL AND ${t.precoAvistaCentavos} IS NULL AND ${t.parcelasSemJuros} IS NULL)`,
+    ),
+    // IS NOT DISTINCT FROM: com `=`, uma venda_por nula passaria com m² preenchido
+    check(
+      'observacao_m2_so_por_m2',
+      sql`${t.m2PorCaixa} IS NULL OR ${t.vendaPor} IS NOT DISTINCT FROM 'M2'`,
+    ),
+    check('observacao_m2_positivo', sql`${t.m2PorCaixa} > 0`),
+    check(
+      'observacao_avista_completo',
+      sql`(${t.precoAvistaCentavos} IS NULL) = (${t.avistaMeio} IS NULL) AND (${t.precoAvistaCentavos} IS NULL) = (${t.avistaOrigem} IS NULL)`,
+    ),
+    check(
+      'observacao_avista_ate_o_preco',
+      sql`${t.precoAvistaCentavos} > 0 AND ${t.precoAvistaCentavos} <= ${t.precoCentavos}`,
+    ),
+    check('observacao_parcelas_sem_juros', sql`${t.parcelasSemJuros} >= 2`),
+  ]
+}
+
 export const observacao = precos.table(
   'observacao',
   {
@@ -133,6 +175,13 @@ export const observacao = precos.table(
     detalhe: text('detalhe'),
     cadastros: integer('cadastros'),
     coletadoEm: instante('coletado_em').notNull().defaultNow(),
+    // as condições, ao lado do preço: nulo também nas linhas anteriores a elas
+    vendaPor: vendaPor('venda_por'),
+    m2PorCaixa: numeric('m2_por_caixa', { precision: 7, scale: 4, mode: 'number' }),
+    precoAvistaCentavos: integer('preco_avista_centavos'),
+    avistaMeio: meioAVista('avista_meio'),
+    avistaOrigem: origemAVista('avista_origem'),
+    parcelasSemJuros: integer('parcelas_sem_juros'),
   },
   (t) => [
     primaryKey({ name: 'observacao_pk', columns: [t.rodadaId, t.produtoId] }),
@@ -152,5 +201,6 @@ export const observacao = precos.table(
       sql`${t.situacao} = 'OK' OR ${t.precoListaCentavos} IS NULL`,
     ),
     check('observacao_erro_tem_detalhe', sql`${t.situacao} <> 'ERRO' OR ${t.detalhe} IS NOT NULL`),
+    ...checksDasCondicoes(t),
   ],
 )
