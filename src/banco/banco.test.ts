@@ -90,7 +90,7 @@ describe('scripts/migrar.ts', () => {
   test('a primeira execução aplica as migrações e a segunda não aplica nada', async () => {
     assert.match(
       primeiraSaida,
-      /^migrações aplicadas: 10 \S+_inicial \S+_roles \S+_fontes \S+_observacao_por_produto \S+_fontes_novas \S+_categoria \S+_rodada_viva \S+_condicoes \S+_pagina_pix_condec \S+_busca_inteligente_telhanorte$/m,
+      /^migrações aplicadas: 9 \S+_inicial \S+_roles \S+_fontes \S+_observacao_por_produto \S+_fontes_novas \S+_categoria \S+_rodada_viva \S+_condicoes \S+_busca_inteligente_telhanorte$/m,
     )
     assert.match(primeiraSaida, /^senhas definidas: precos_coletor precos_leitor$/m)
     const segundaSaida = await descartavel.migrar()

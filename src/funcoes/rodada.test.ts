@@ -22,7 +22,7 @@ after(async () => {
 describe('uma rodada de cada loja', () => {
   const lojas = [
     { codigo: 'telhanorte', precoA: 1090, precoB: 2090, listaA: 1090, cadastrosA: 1, pedidos: 1 },
-    { codigo: 'condec', precoA: 5090, precoB: 2090, listaA: 6090, cadastrosA: 2, pedidos: 2 },
+    { codigo: 'condec', precoA: 5090, precoB: 2090, listaA: 6090, cadastrosA: 2, pedidos: 1 },
     // na ABC o produto A é vendido por área: 10,90 a caixa de 2,5 m²
     { codigo: 'abc', precoA: 436, precoB: 2090, listaA: 436, cadastrosA: 1, pedidos: 2 },
   ]
@@ -78,7 +78,18 @@ describe('as condições chegam ao banco', () => {
 })
 
 describe('o Pix da Condec chega ao banco', () => {
+  const PAGINA = 'https://www.condec.com.br/produto-inventado-1'
+
+  test('como as migrações a deixam, a condec não pede a página nem grava Pix', async () => {
+    await using montada = await montar(banco.urlDoColetor)
+    const { corpo } = await montada.disparar('condec')
+    assert.deepEqual(corpo.avisos, [])
+    assert.ok(montada.loja.pedidos.every((p) => p.caminho.startsWith('/web_api/')))
+    assert.ok((await banco.condicoes()).every((c) => c.precoAvistaCentavos === null))
+  })
+
   test('a condec grava o Pix derivado do desconto da página ao lado do preço', async () => {
+    await using _ = await banco.comNaConfig('condec', { paginaPix: PAGINA })
     await using montada = await montar(banco.urlDoColetor)
     await montada.disparar('condec')
     const [, segunda] = await banco.condicoes()
@@ -93,6 +104,7 @@ describe('o Pix da Condec chega ao banco', () => {
   })
 
   test('com a página fora, os preços saem iguais, sem Pix e com o aviso', async () => {
+    await using _ = await banco.comNaConfig('condec', { paginaPix: PAGINA })
     await using montada = await montar(banco.urlDoColetor, (pedido) =>
       pedido.caminho.startsWith('/web_api/') ? comGravacao(pedido) : { status: 500 },
     )

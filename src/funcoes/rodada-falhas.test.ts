@@ -45,8 +45,8 @@ describe('quando a loja não responde direito', () => {
       assert.deepEqual([situacao, preco], ['ERRO', null])
       assert.match(detalhe ?? '', /500/)
     }
-    const [pagina, lote, umAUm, vezes] = [1, 1, 3, 2]
-    assert.equal(montada.loja.pedidos.length, (pagina + lote + umAUm) * vezes)
+    const [lote, umAUm, vezes] = [1, 3, 2]
+    assert.equal(montada.loja.pedidos.length, (lote + umAUm) * vezes)
     assert.partialDeepStrictEqual(await banco.rodadas(), [{ situacao: 'FALHOU' }])
   })
 
@@ -107,9 +107,7 @@ describe('uma rodada sem nenhum OK', () => {
     const outra = await montada.disparar('condec')
     assert.deepEqual([outra.status, outra.corpo.situacao], [200, 'FALHOU'])
     assert.deepEqual(outra.corpo.avisos, corpo.avisos)
-    const novos = montada.loja.pedidos.slice(pedidos).map((p) => p.caminho)
-    // o preparo roda de novo; nenhum EAN é perguntado outra vez
-    assert.deepEqual(novos, ['/bacia-convencional-p47-axis-branco-deca'])
+    assert.equal(montada.loja.pedidos.length, pedidos)
     assert.equal((await banco.observacoes()).length, 4)
   })
 

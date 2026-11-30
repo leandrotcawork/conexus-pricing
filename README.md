@@ -35,7 +35,7 @@ O `neon.ts` declara a [agenda semanal](#agenda-semanal), um gatilho por loja, e 
 | E4b | Grupo, classe e venda no catálogo; cinco ferramentas com indicadores; skill servida pelo MCP |
 | E5 | Agenda semanal e paridade com o MetalPrice |
 | M2, primeira parte | Piso comparado por m²; Pix da ABC e parcelado sem juros de Telha Norte, ABC e Condec ao lado do preço |
-| M2, segunda parte | Pix da Condec e da Telha Norte ao lado do preço |
+| M2, segunda parte | Pix da Telha Norte ao lado do preço; o da Condec pronto e desligado |
 
 ## Como rodar
 
@@ -370,15 +370,26 @@ rodada inteira.
 
 ## O Pix da Condec
 
-A Condec não entrega o Pix pela API: a página do produto declara o desconto. A cada rodada, a coleta
-abre a página indicada em `paginaPix`, na config da loja, e confere o percentual contra o preço no
+Implementado e **desligado**: as migrações criam a Condec sem `paginaPix`, e ela é coletada sem Pix.
+O motivo: a loja pode desligar o desconto num produto específico. A página do produto marca essa
+exceção, a API não a entrega, e o Pix derivado daria a esse produto um preço que a loja não pratica.
+Antes de ligar, falta medir numa amostra de páginas quantos produtos têm a marca.
+
+A Condec não entrega o Pix pela API: a página do produto declara o desconto. Ligada, a cada rodada a
+coleta abre a página indicada em `paginaPix`, na config da loja, e confere o percentual contra o preço no
 Pix que a própria página mostra, com tolerância de um centavo. Se confere, o preço à vista de cada
 produto é o preço dele com esse desconto, com a origem `DERIVADO_DA_LOJA`. Se a página não abre, não
 traz as marcas ou não confere, os preços saem sem Pix e a rodada leva o aviso `PIX_SEM_REFERENCIA`.
 Sem `paginaPix`, a coleta não procura o Pix.
 
-A loja pode desligar o desconto num produto específico. A página marca isso, e a API não: o preço à
-vista derivado não vê essa exceção.
+Para ligar, crie uma migração (`npx drizzle-kit generate --custom`) com a página de um produto da
+própria loja:
+
+```sql
+UPDATE precos.fonte
+SET config = config || '{"paginaPix": "<página de um produto>"}'
+WHERE codigo = 'condec';
+```
 
 ## O Pix da Telha Norte
 

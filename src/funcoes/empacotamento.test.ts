@@ -165,8 +165,7 @@ describe('o arquivo que o neon deploy sobe', () => {
         { situacao: 'CONCLUIDA', contagens: { OK: 1 } },
       ],
     )
-    // em cada rodada, a página do Pix e o lote
-    assert.equal(loja.pedidos.length, 4)
+    assert.equal(loja.pedidos.length, 2)
     assert.equal(existsSync(join(pasta, 'storage')), false)
   })
 })

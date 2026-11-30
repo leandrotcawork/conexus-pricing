@@ -102,6 +102,22 @@ export async function abrirBancoDeRodada(urlBase: string) {
     urlDoColetor: descartavel.urls.coletor,
     urlDoLeitor: descartavel.urls.leitor,
     darTokenReservaAAbc,
+    /** Chaves a mais na config de uma loja, até o fim do `await using`. */
+    async comNaConfig(codigo: string, chaves: Readonly<Record<string, string>>) {
+      const daLoja = eq(fonte.codigo, codigo)
+      const [antes] = await dono.select({ config: fonte.config }).from(fonte).where(daLoja)
+      assert.ok(antes)
+      const novas = JSON.stringify(chaves)
+      await dono
+        .update(fonte)
+        .set({ config: sql`${fonte.config} || ${novas}::jsonb` })
+        .where(daLoja)
+      return {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await dono.update(fonte).set({ config: antes.config }).where(daLoja)
+        },
+      }
+    },
     /** Mais produtos, cada um com o seu EAN, até o fim do `await using`. */
     async crescerCatalogo(quantos: number) {
       const itens = Array.from({ length: quantos }, (_, indice) => ({
