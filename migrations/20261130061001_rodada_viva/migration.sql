@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "rodada_uma_viva_por_loja" ON "precos"."rodada" ("fonte_id") WHERE "situacao" = 'RODANDO';

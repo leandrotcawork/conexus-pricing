@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import { PLATAFORMAS } from '../dominio/fonte.ts'
 import { SITUACOES_OBSERVACAO } from '../dominio/observacao.ts'
@@ -26,6 +27,8 @@ export const plataforma = precos.enum('plataforma', PLATAFORMAS)
 export const situacaoRodada = precos.enum('situacao_rodada', SITUACOES_RODADA)
 export const situacaoObservacao = precos.enum('situacao_observacao', SITUACOES_OBSERVACAO)
 export const classe = precos.enum('classe', CLASSES)
+
+export const RODADA_VIVA = 'rodada_uma_viva_por_loja'
 
 function instante(nome: string) {
   return timestamp(nome, { withTimezone: true })
@@ -104,6 +107,8 @@ export const rodada = precos.table(
   (t) => [
     // a chave de idempotência: o Neon reentrega o mesmo horário agendado quando refaz
     unique('rodada_uma_por_agendamento').on(t.fonteId, t.agendadaPara),
+    // no banco, e não num SELECT antes do INSERT: duas entregas ao mesmo tempo passariam as duas
+    uniqueIndex(RODADA_VIVA).on(t.fonteId).where(sql`${t.situacao} = 'RODANDO'`),
     check(
       'rodada_aberta_so_rodando',
       sql`(${t.situacao} = 'RODANDO') = (${t.concluidaEm} IS NULL)`,

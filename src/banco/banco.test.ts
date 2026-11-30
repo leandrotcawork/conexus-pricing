@@ -67,7 +67,15 @@ before(async () => {
   assert.ok(loja && item)
   const [aberta, dasRecusas] = await coletor
     .insert(rodada)
-    .values([novaRodada(loja.id, AGENDADA), novaRodada(loja.id, SEMANA_SEGUINTE)])
+    .values([
+      novaRodada(loja.id, AGENDADA),
+      // fechada: a loja só tem uma rodada viva
+      {
+        ...novaRodada(loja.id, SEMANA_SEGUINTE),
+        situacao: 'CONCLUIDA',
+        concluidaEm: SEMANA_SEGUINTE,
+      },
+    ])
     .returning()
   assert.ok(aberta && dasRecusas)
   ids = { fonte: loja.id, produto: item.id, rodada: aberta.id, rodadaDasRecusas: dasRecusas.id }
@@ -82,7 +90,7 @@ describe('scripts/migrar.ts', () => {
   test('a primeira execução aplica as migrações e a segunda não aplica nada', async () => {
     assert.match(
       primeiraSaida,
-      /^migrações aplicadas: 6 \S+_inicial \S+_roles \S+_fontes \S+_observacao_por_produto \S+_fontes_novas \S+_categoria$/m,
+      /^migrações aplicadas: 7 \S+_inicial \S+_roles \S+_fontes \S+_observacao_por_produto \S+_fontes_novas \S+_categoria \S+_rodada_viva$/m,
     )
     assert.match(primeiraSaida, /^senhas definidas: precos_coletor precos_leitor$/m)
     const segundaSaida = await descartavel.migrar()
@@ -200,6 +208,16 @@ describe('a rodada', () => {
     assert.deepEqual(await recusa(repetida), {
       code: '23505',
       constraint: 'rodada_uma_por_agendamento',
+    })
+  })
+
+  test('a loja tem uma só rodando', async () => {
+    const segunda = coletor
+      .insert(rodada)
+      .values(novaRodada(ids.fonte, new Date('2026-01-19T09:00:00Z')))
+    assert.deepEqual(await recusa(segunda), {
+      code: '23505',
+      constraint: 'rodada_uma_viva_por_loja',
     })
   })
 

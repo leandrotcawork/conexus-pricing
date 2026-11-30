@@ -135,7 +135,9 @@ export const saudeColeta = {
             avisos: z.array(z.string()),
             idadeHoras: z
               .number()
-              .describe('Horas desde que a rodada fechou, ou desde o início se ainda roda.'),
+              .describe(
+                'Horas desde que a rodada fechou, ou desde o início da entrega atual se ainda roda.',
+              ),
           })
           .nullable()
           .describe('null: a loja nunca teve rodada.'),

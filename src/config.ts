@@ -49,6 +49,12 @@ export function configDaColeta(ambiente: Ambiente = process.env) {
   return { urlDoBanco: ler(AmbienteDaColeta, ambiente).COLETOR_DATABASE_URL }
 }
 
+/** Para os scripts que só leem. */
+export function configDaLeitura(ambiente: Ambiente = process.env) {
+  const lido = ler(AmbienteDoMcp.pick({ LEITOR_DATABASE_URL: true }), ambiente)
+  return { urlDoBanco: lido.LEITOR_DATABASE_URL }
+}
+
 export function configDoMcp(ambiente: Ambiente = process.env) {
   const lido = ler(AmbienteDoMcp, ambiente)
   return { urlDoBanco: lido.LEITOR_DATABASE_URL, token: lido.MCP_TOKEN }

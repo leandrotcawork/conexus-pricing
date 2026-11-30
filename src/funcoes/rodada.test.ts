@@ -104,6 +104,16 @@ describe('a mesma rodada entregue outra vez', () => {
     ])
     assert.partialDeepStrictEqual(await banco.rodadas(), [{ versao: 'e3' }])
   })
+
+  test('a duração é a da entrega que fechou: o início recomeça na retomada', async () => {
+    await banco.deixarRodando({ agendadaPara: HOJE, minutosSemSinal: 16 })
+    await using montada = await montar(banco.urlDoColetor)
+    await montada.disparar('telhanorte')
+    const [fechada] = await banco.rodadas()
+    assert.ok(fechada?.concluidaEm)
+    const duracaoMs = fechada.concluidaEm.getTime() - fechada.iniciadaEm.getTime()
+    assert.ok(duracaoMs >= 0 && duracaoMs < 60_000, String(duracaoMs))
+  })
 })
 
 describe('o prazo da rodada', () => {

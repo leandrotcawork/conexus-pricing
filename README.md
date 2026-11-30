@@ -6,12 +6,14 @@ que serve o MCP.
 
 ## Estado
 
-Etapa E4b. A carga do catálogo lê o Sankhya e grava os grupos de produto e os produtos, cada um com
-o grupo, a classe ABC e a venda de 12 meses. A Function de coleta roda a rodada de uma loja quando o
-gatilho do Neon a chama: pergunta a ela cada produto do catálogo e grava o que ela respondeu. A
-Function de MCP serve cinco ferramentas de leitura, com os indicadores contra a concorrência já
-calculados, e a skill que ensina a analisá-los. A agenda semanal (E5) ainda não existe aqui. As
-migrações criam o schema `precos`, as duas roles e as lojas abaixo.
+Etapa E5, no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava os grupos de
+produto e os produtos, cada um com o grupo, a classe ABC e a venda de 12 meses. A Function de coleta
+roda a rodada de uma loja quando o gatilho do Neon a chama: pergunta a ela cada produto do catálogo
+e grava o que ela respondeu. A Function de MCP serve cinco ferramentas de leitura, com os
+indicadores contra a concorrência já calculados, e a skill que ensina a analisá-los. O `neon.ts`
+declara a [agenda semanal](#agenda-semanal), um gatilho por loja, e a
+[paridade](#paridade-com-o-metalprice) compara a coleta com o MetalPrice. As migrações criam o
+schema `precos`, as duas roles e as lojas abaixo.
 
 | Código | Loja | Plataforma |
 | --- | --- | --- |
@@ -89,18 +91,22 @@ A publicação não roda no CI. Cada uma é feita à mão, com a autorização d
 
    `openssl rand -hex 24` gera um valor que o Neon aceita como senha e que não precisa de escape na URL.
 
-3. Aplique as migrações. O comando cria o que falta e define a senha de cada role a partir da URL
-   correspondente. Rodar de novo não aplica nada.
+3. Aplique as migrações. Num banco que já coletava, leia antes [a migração de uma rodada viva por
+   loja](#antes-de-migrar-uma-rodada-viva-por-loja). O comando cria o que falta e define a senha de
+   cada role a partir da URL correspondente. Rodar de novo não aplica nada.
 
    ```sh
    npm run migrar
    ```
 
-4. Publique as duas Functions:
+4. Publique as duas Functions e a [agenda semanal](#agenda-semanal):
 
    ```sh
    npx neon deploy --env .env.local
    ```
+
+   Toda publicação liga os gatilhos das lojas que não estão em `PAUSADAS`, no `neon.ts`. Para publicar
+   com a agenda desligada, ponha os 7 códigos de loja em `PAUSADAS`.
 
    Num banco que já tinha o catálogo, rode a [carga](#carga-do-catálogo) de novo depois de migrar:
    até lá os produtos ficam sem grupo, classe e venda, e o índice ponderado vem vazio.
@@ -252,6 +258,82 @@ carga para em `DPI-1047` e não grava nada.
 Rodar de novo atualiza grupos e produtos pelo código e não cria linha repetida. Um produto que saiu
 do recorte, ou um grupo que saiu do Sankhya, continua na tabela.
 
+## Agenda semanal
+
+O `neon.ts` declara um gatilho por loja, `coleta-<código>`, que chama `POST /<código>` toda
+segunda-feira. A lista de lojas vem das migrações: a primeira começa às 09:00 UTC (6h em Brasília) e
+cada uma das seguintes, 30 minutos depois, na ordem em que as migrações as criam. O
+`npx neon deploy` cria os gatilhos que faltam e atualiza os que mudaram. `npx neon triggers list`
+mostra o que está no ar.
+
+### Antes de migrar: uma rodada viva por loja
+
+A migração `rodada_viva` impede duas rodadas `RODANDO` da mesma loja e falha num banco que já tenha
+duas. Antes do `npm run migrar`, como dono do banco, veja se há alguma loja nesse caso:
+
+```sql
+SELECT fonte_id, count(*) FROM precos.rodada WHERE situacao = 'RODANDO' GROUP BY 1 HAVING count(*) > 1;
+```
+
+Se a consulta trouxer linhas, feche as órfãs, as que estão há mais de 15 minutos sem sinal, como a
+própria coleta as fecha. Depois rode a primeira consulta de novo.
+
+```sql
+UPDATE precos.rodada SET situacao = 'INTERROMPIDA', concluida_em = now()
+WHERE situacao = 'RODANDO' AND sinal_em < now() - interval '15 minutes';
+```
+
+### Pausar e religar uma loja
+
+O interruptor é a lista `PAUSADAS` do `neon.ts`. Para pausar, ponha o código da loja nela e publique
+de novo: o gatilho fica no Neon, desligado, e as rodadas e os preços continuam no banco. Para religar,
+tire o código e publique. Um código que não existe faz a publicação falhar.
+
+Para parar uma loja sem publicar, use o id que o `list` mostra:
+
+```sh
+npx neon triggers disable <id do gatilho>
+npx neon triggers enable <id do gatilho>
+```
+
+Essa mudança vale só até a publicação seguinte, que volta a impor o que está no `neon.ts`.
+
+### Medir o que só cada loja nova acha
+
+```sh
+LEITOR_DATABASE_URL=<url da role de leitura> node scripts/exclusivos.ts
+```
+
+As principais são a Telha Norte, a Condec e a ABC. Para cada uma das outras lojas ativas, o script
+conta os produtos `OK` na última rodada dela que nenhuma principal vende na última rodada, com
+estoque (`OK`) ou sem (`SEM_ESTOQUE`). A última rodada de cada loja é a mais nova que dá preço:
+`CONCLUIDA` ou `SUSPEITA`. Ele mostra a data de cada rodada usada: confira se são da mesma semana.
+Se uma principal não tiver rodada que dá preço, ele não mede, porque a conta sairia inflada. O
+script só lê o banco.
+
+## Paridade com o MetalPrice
+
+Rode o MetalPrice no mesmo dia da coleta semanal, no horário de Brasília. Quando ele terminar, feche-o
+e copie `dados/metalprice.db`, junto com o `metalprice.db-wal` e o `metalprice.db-shm` se existirem,
+para uma pasta fora do repositório. Aponte o script para a cópia, nunca para o original:
+
+```sh
+LEITOR_DATABASE_URL=<url da role de leitura> node scripts/paridade.ts <pasta>/metalprice.db
+```
+
+O script usa a última pesquisa `CONCLUIDA` do arquivo e, em cada uma das três principais, a rodada
+`CONCLUIDA` ou `SUSPEITA` mais nova do mesmo dia. Se faltar a rodada de uma delas, ele não compara.
+Confira na primeira linha da saída a pesquisa escolhida: um teste ou uma pesquisa de uma marca só
+também fecham como `CONCLUIDA`.
+
+A saída tem um resumo por loja e uma linha por loja e EAN que os dois cobrem, com a situação e o preço
+de cada lado: `igual`, `preço diferente` ou `situação diferente`. O resumo conta à parte os EANs que só
+um lado tem. Se dois cadastros do mesmo EAN discordam num lado, a linha mostra os dois, ligados por
+`e`. A explicação de cada diferença é de quem lê. A saída tem EANs e preços reais: guarde-a fora do
+repositório.
+
+O script abre o arquivo só para leitura e só lê o banco novo.
+
 ## Rodar uma loja à mão
 
 Cada loja tem uma rota na Function de coleta, `POST /<código>`. Só o gatilho do Neon consegue
@@ -266,11 +348,19 @@ npx neon triggers list
 npx neon triggers delete <id do gatilho>
 ```
 
+A publicação não apaga um gatilho que não está no `neon.ts`: o manual fica até o `delete`.
+
 A rodada fica em `precos.rodada`, com a situação, as contagens por situação e os avisos. Uma rodada
 sem nenhum `OK` e com algum `ERRO` fecha como `FALHOU`, com o aviso `NENHUM_OK`: ela não vira preço
 atual nem base de comparação, e a loja é perguntada de novo na rodada seguinte. Entregar o mesmo
 horário outra vez não a duplica. Uma rodada para de pedir à loja aos 13 minutos. O que não coube
 fica para a entrega seguinte, que o Neon faz sozinho depois da resposta 503.
+
+Cada loja tem uma rodada viva de cada vez. Enquanto uma dá sinal, a entrega de outro horário recebe
+503 e volta depois. Uma rodada 15 minutos sem sinal é órfã: ela não segura as outras, fecha como
+`INTERROMPIDA` quando chega outro horário, e a reentrega dela ainda a retoma. `iniciada_em`
+recomeça na retomada, então `concluida_em − iniciada_em` é a duração da entrega que fechou, e não da
+rodada inteira.
 
 ## Ensaiar um lote numa loja
 

@@ -14,7 +14,7 @@ import { fonte, observacao, produto, rodada } from './tabelas.ts'
 export type { ProdutoLido, ProdutoRef } from './leituras-do-catalogo.ts'
 
 /** Só a rodada que fechou valendo dá preço; as outras aparecem na saúde da coleta. */
-const COM_PRECOS = ['CONCLUIDA', 'SUSPEITA'] as const
+export const COM_PRECOS = ['CONCLUIDA', 'SUSPEITA'] as const
 
 const LinhaDaLoja = z.object({ loja: FonteCodigo, nome: z.string() })
 
