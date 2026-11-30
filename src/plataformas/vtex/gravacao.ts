@@ -1,8 +1,22 @@
 import type { PedidoHttp } from '../contrato.ts'
 import type { Gravador } from '../gravacao.ts'
 import { precosInventados } from '../gravacao.ts'
+import { ROTA_DA_BUSCA } from './busca-inteligente.ts'
+import { inventarPagina } from './gravacao-da-busca.ts'
 import type { Item } from './respostas.ts'
 import { Busca } from './respostas.ts'
+
+function daBusca(url: string): boolean {
+  return new URL(url).pathname === ROTA_DA_BUSCA
+}
+
+function comConsulta(pedido: PedidoHttp, campos: Readonly<Record<string, number>>): PedidoHttp {
+  const url = Object.entries(campos).reduce(
+    (atual, [campo, valor]) => atual.replace(new RegExp(`${campo}=\\d+`), `${campo}=${valor}`),
+    pedido.url,
+  )
+  return { ...pedido, url }
+}
 
 function ateOItem(pedido: PedidoHttp, ultimo: number): PedidoHttp {
   return { ...pedido, url: pedido.url.replace(/_to=\d+/, `_to=${ultimo}`) }
@@ -37,11 +51,14 @@ function inventarItem(
 }
 
 export const gravadorVtex: Gravador = {
-  // um item só: `resources` continua contando todos
-  truncado: (pedido) => ateOItem(pedido, 0),
-  // a VTEX recusa `_to` acima de 50
-  erro: (pedido) => ateOItem(pedido, 100),
+  // um item só: o total (`resources` ou `recordsFiltered`) continua contando todos
+  truncado: (pedido) =>
+    daBusca(pedido.url) ? comConsulta(pedido, { count: 1 }) : ateOItem(pedido, 0),
+  // a VTEX recusa `_to` acima de 50; na busca inteligente, página e tamanho além do teto
+  erro: (pedido) =>
+    daBusca(pedido.url) ? comConsulta(pedido, { count: 101, page: 51 }) : ateOItem(pedido, 100),
   inventar({ caso, corpo, url, ean }) {
+    if (daBusca(url) && caso !== 'erro') return inventarPagina({ corpo, ean })
     // a recusa da VTEX é uma frase solta em JSON
     if (caso === 'erro') return JSON.stringify('texto inventado')
     const busca = Busca.parse(JSON.parse(corpo))

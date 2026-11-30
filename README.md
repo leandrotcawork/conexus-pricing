@@ -6,7 +6,7 @@ que serve o MCP.
 
 ## Estado
 
-Etapa M2, primeira parte, no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava
+Etapa M2 no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava
 os grupos de produto e os produtos, cada um com o grupo, a classe ABC e a venda de 12 meses. A
 Function de coleta roda a rodada de uma loja quando o gatilho do Neon a chama: pergunta a ela cada
 produto do catálogo e grava o que ela respondeu. A Function de MCP serve cinco ferramentas de
@@ -35,6 +35,7 @@ O `neon.ts` declara a [agenda semanal](#agenda-semanal), um gatilho por loja, e 
 | E4b | Grupo, classe e venda no catálogo; cinco ferramentas com indicadores; skill servida pelo MCP |
 | E5 | Agenda semanal e paridade com o MetalPrice |
 | M2, primeira parte | Piso comparado por m²; Pix da ABC e parcelado sem juros de Telha Norte, ABC e Condec ao lado do preço |
+| M2, segunda parte | Pix da Telha Norte ao lado do preço; o da Condec pronto e desligado |
 
 ## Como rodar
 
@@ -367,6 +368,43 @@ Cada loja tem uma rodada viva de cada vez. Enquanto uma dá sinal, a entrega de 
 recomeça na retomada, então `concluida_em − iniciada_em` é a duração da entrega que fechou, e não da
 rodada inteira.
 
+## O Pix da Condec
+
+Implementado e **desligado**: as migrações criam a Condec sem `paginaPix`, e ela é coletada sem Pix.
+O motivo: a loja pode desligar o desconto num produto específico. A página do produto marca essa
+exceção, a API não a entrega, e o Pix derivado daria a esse produto um preço que a loja não pratica.
+Antes de ligar, falta medir numa amostra de páginas quantos produtos têm a marca.
+
+A Condec não entrega o Pix pela API: a página do produto declara o desconto. Ligada, a cada rodada a
+coleta abre a página indicada em `paginaPix`, na config da loja, e confere o percentual contra o preço no
+Pix que a própria página mostra, com tolerância de um centavo. Se confere, o preço à vista de cada
+produto é o preço dele com esse desconto, com a origem `DERIVADO_DA_LOJA`. Se a página não abre, não
+traz as marcas ou não confere, os preços saem sem Pix e a rodada leva o aviso `PIX_SEM_REFERENCIA`.
+Sem `paginaPix`, a coleta não procura o Pix.
+
+Para ligar, crie uma migração (`npx drizzle-kit generate --custom`) com a página de um produto da
+própria loja:
+
+```sql
+UPDATE precos.fonte
+SET config = config || '{"paginaPix": "<página de um produto>"}'
+WHERE codigo = 'condec';
+```
+
+## O Pix da Telha Norte
+
+A busca do catálogo, que as lojas VTEX usam, publica a parcela Pix igual às outras formas em 1x,
+mesmo quando a loja dá desconto no Pix. A busca inteligente mostra o desconto e aceita vários EANs
+por pedido, com o total no corpo. Só a Telha Norte usa essa rota, pelo campo `rota` da config;
+Copafer, Quero-Quero e Amoedo seguem na busca do catálogo, sem Pix.
+
+O preço à vista é a parcela `Pix` em 1x, quando fica abaixo do preço (origem `API`). Num piso as
+parcelas vêm por caixa: as outras formas em 1x dizem em que base vieram, e o valor é dividido pelos
+m² da caixa. Se nenhuma repete o preço do m² ou o da caixa, o Pix não é usado. Sem essa parcela
+abaixo do preço, o à vista fica nulo. O `spotPrice` da rota não é usado: num piso gravado ele repetia
+o `Price` com o Pix 1x mais barato. Essa rota não diz `IsAvailable`; a disponibilidade vem de
+`AvailableQuantity` acima de zero.
+
 ## Ensaiar um lote numa loja
 
 Antes de contar com uma loja, pergunte a ela um lote de EANs do catálogo, sem banco e sem Neon:
@@ -387,12 +425,14 @@ As contagens não mostram os preços. Uma loja que publica preço de preenchimen
 
 Os testes respondem no lugar das lojas com respostas gravadas em `src/plataformas/<plataforma>/gravacoes/`,
 com preços, nomes, endereços, EANs e token trocados por inventados. Telha Norte, Condec e ABC ficam na
-própria pasta; cada outra loja, numa subpasta com o código dela, escolhida com `--destino`. Para gravar
+própria pasta; cada outra loja, numa subpasta com o código dela, e a busca inteligente da Telha Norte,
+em `busca-inteligente`, escolhidas com `--destino`. Para gravar
 de novo, com dois EANs que a loja vende:
 
 ```sh
 node scripts/gravar.ts vtex '{"origem":"https://www.telhanorte.com.br","lote":50}' <ean> <ean>
-node scripts/gravar.ts tray '{"origem":"https://www.condec.com.br","lote":25}' <ean> <ean>
+node scripts/gravar.ts vtex '{"origem":"https://www.telhanorte.com.br","lote":50,"rota":"BUSCA_INTELIGENTE"}' <ean> <ean> --destino src/plataformas/vtex/gravacoes/busca-inteligente
+node scripts/gravar.ts tray '{"origem":"https://www.condec.com.br","lote":25,"paginaPix":"<página de um produto>"}' <ean> <ean>
 node scripts/gravar.ts wake '{"loja":"https://www.abcdaconstrucao.com.br","api":"https://storefront-api.fbits.net/graphql","lote":25}' <ean> <ean>
 ```
 

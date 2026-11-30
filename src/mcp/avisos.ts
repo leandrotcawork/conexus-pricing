@@ -4,6 +4,11 @@ export function textoDoAviso(aviso: Aviso): string {
   switch (aviso.tipo) {
     case 'TOKEN_RESERVA_EM_USO':
       return 'a coleta usou o token reserva da loja, porque não achou o token na home'
+    case 'PIX_SEM_REFERENCIA':
+      return (
+        'os preços foram coletados sem o Pix, porque a página que declara o desconto não abriu ' +
+        'ou não confere'
+      )
     case 'PREPARO_FALHOU':
       return `o preparo da coleta falhou: ${aviso.motivo}`
     case 'LOTE_REFEITO_UM_A_UM':

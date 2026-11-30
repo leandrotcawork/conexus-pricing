@@ -108,7 +108,12 @@ const PLATAFORMA_DA_ORIGEM: Readonly<Record<string, Plataforma>> = {
 export function comGravacao(pedido: PedidoRecebido, caso: Caso = 'lote'): Roteada {
   const plataforma = PLATAFORMA_DA_ORIGEM[String(pedido.cabecalhos['x-origem'])]
   if (!plataforma) return { status: 404 }
-  const gravado = plataforma === 'wake' && pedido.metodo === 'GET' ? 'preparo' : caso
-  const arquivo = new URL(`../plataformas/${plataforma}/gravacoes/${gravado}.txt`, import.meta.url)
+  const preparo =
+    (plataforma === 'wake' && pedido.metodo === 'GET') ||
+    (plataforma === 'tray' && !pedido.caminho.startsWith('/web_api/'))
+  const gravado = preparo ? 'preparo' : caso
+  const daBusca = pedido.caminho.startsWith('/api/io/')
+  const pasta = `${plataforma}/gravacoes${daBusca ? '/busca-inteligente' : ''}`
+  const arquivo = new URL(`../plataformas/${pasta}/${gravado}.txt`, import.meta.url)
   return lerGravacao(readFileSync(arquivo, 'utf8'))
 }

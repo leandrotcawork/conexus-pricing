@@ -1,0 +1,9 @@
+www.condec.com.br · GET /produto-inventado-1 · 2026-11-30
+HTTP 200
+content-type: text/html; charset=ISO-8859-1
+
+<div class="price" id="display-novopreco" data-descontopix="5%">
+<strong class="current-price" id="price_pix" data-naopromo="nao">
+    R$ 1.172,78
+</strong></div>
+<script>dataLayer = [{"priceSell":"1234.50"}]</script>
