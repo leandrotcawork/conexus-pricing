@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { z } from 'zod'
 import { fonteDasMigracoes } from '../../../scripts/fontes.ts'
+import { SEM_CONDICOES } from '../../dominio/condicoes.ts'
 import { decidir } from '../../dominio/observacao.ts'
 import type { Cadastro } from '../conformidade.ts'
 import { abrirLotes, conformidade, EAN_A, EAN_B, gravacaoDe, lido } from '../conformidade.ts'
@@ -118,6 +119,7 @@ describe('Wake: a consulta', () => {
       vendedor: null,
       url: `${LOJA}/produto/produto-inventado-2`,
       cadastros: 1,
+      condicoes: SEM_CONDICOES,
     })
   })
 

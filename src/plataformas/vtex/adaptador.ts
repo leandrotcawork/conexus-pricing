@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SEM_CONDICOES } from '../../dominio/condicoes.ts'
 import type { Ean } from '../../dominio/marcas.ts'
 import { centavosDeReais } from '../../dominio/marcas.ts'
 import type { LeituraLote, PedidoHttp, RespostaHttp } from '../contrato.ts'
@@ -32,6 +33,7 @@ function ofertasPublicadas(busca: Busca) {
           disponivel: commertialOffer.IsAvailable,
           vendedor: sellerName,
           url: produto.link,
+          condicoes: SEM_CONDICOES,
         },
       })),
     ),

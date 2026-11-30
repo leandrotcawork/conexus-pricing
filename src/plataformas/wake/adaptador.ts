@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SEM_CONDICOES } from '../../dominio/condicoes.ts'
 import type { Ean } from '../../dominio/marcas.ts'
 import { centavosDeReais } from '../../dominio/marcas.ts'
 import type { LeituraLote, Lotes, PedidoHttp, RespostaHttp } from '../contrato.ts'
@@ -70,6 +71,7 @@ function ler(loja: string, resposta: RespostaHttp, eans: readonly Ean[]): Leitur
       disponivel: node.available,
       vendedor: null,
       url: enderecoDoProduto(loja, node.aliasComplete || node.alias),
+      condicoes: SEM_CONDICOES,
     },
   }))
   return porEan(publicadas, eans)

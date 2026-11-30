@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { z } from 'zod'
 import { fonteDasMigracoes } from '../../../scripts/fontes.ts'
+import { SEM_CONDICOES } from '../../dominio/condicoes.ts'
 import { decidir } from '../../dominio/observacao.ts'
 import type { Cadastro } from '../conformidade.ts'
 import { abrirLotes, conformidade, EAN_A, EAN_B, gravacaoDe, lido } from '../conformidade.ts'
@@ -70,6 +71,7 @@ describe('VTEX', () => {
       vendedor: 'Vendedor inventado',
       url: `${ORIGEM}/produto-inventado-1/p`,
       cadastros: 1,
+      condicoes: SEM_CONDICOES,
     })
   })
 

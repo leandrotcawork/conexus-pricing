@@ -1,3 +1,5 @@
+import type { AVista, M2PorCaixa, Venda } from './condicoes.ts'
+import { SEM_CONDICOES } from './condicoes.ts'
 import type { Fonte, Plataforma } from './fonte.ts'
 import { PLATAFORMAS } from './fonte.ts'
 import type { Centavos, Codprod, Ean, FonteCodigo, FonteId, ProdutoId, RodadaId } from './marcas.ts'
@@ -33,6 +35,17 @@ export function observacaoNaoAdmiteEstadoSemSentido(preco: Centavos): void {
   como<Observacao>({ situacao: 'SEM_PRECO', url: null, preco })
   // @ts-expect-error ERRO exige detalhe
   como<Observacao>({ situacao: 'ERRO' })
+  // @ts-expect-error SEM_PRECO não carrega condições
+  como<Observacao>({ situacao: 'SEM_PRECO', url: null, condicoes: SEM_CONDICOES })
+}
+
+export function condicoesNaoAdmitemEstadoSemSentido(preco: Centavos, m2PorCaixa: M2PorCaixa): void {
+  // @ts-expect-error m² por caixa só existe na venda por m²
+  como<Venda>({ por: 'OUTRA', m2PorCaixa })
+  // @ts-expect-error à vista exige a origem
+  como<AVista>({ preco, meio: 'PIX' })
+  // @ts-expect-error m² por caixa nasce de parse (code C23)
+  como<M2PorCaixa>(2.85)
 }
 
 export function rotuloDeCadaSituacao(

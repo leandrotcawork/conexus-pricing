@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
+import { SEM_CONDICOES } from '../../dominio/condicoes.ts'
 import { decidir } from '../../dominio/observacao.ts'
 import type { Cadastro } from '../conformidade.ts'
 import { abrirLotes, conformidade, EAN_A, EAN_B, gravacaoDe, lido } from '../conformidade.ts'
@@ -70,6 +71,7 @@ describe('Tray', () => {
       vendedor: null,
       url: `${ORIGEM}/produto-inventado-2`,
       cadastros: 2,
+      condicoes: SEM_CONDICOES,
     })
     const doB = decidir(ofertas.get(EAN_B))
     assert.ok(doB.situacao === 'OK')
