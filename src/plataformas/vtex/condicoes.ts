@@ -63,25 +63,17 @@ function pixPublicado(item: ItemDaBusca, oferta: OfertaDaBusca): AVista | null {
     if (!repete) continue
     // o desconto se vê na base publicada: dividir a caixa não pode criar um
     const preco = noPix < repete.reais ? centavosDeReais(noPix / unidades) : null
-    return preco === null ? null : { preco, meio: 'PIX', origem: 'API' }
+    const cheio = centavosDeReais(oferta.Price)
+    if (preco === null || cheio === null || preco >= cheio) return null
+    return { preco, meio: 'PIX', origem: 'API' }
   }
   return null
-}
-
-function aVistaDaBusca(item: ItemDaBusca, oferta: OfertaDaBusca): AVista | null {
-  const cheio = centavosDeReais(oferta.Price)
-  if (cheio === null) return null
-  const spot = centavosDeReais(oferta.spotPrice ?? 0)
-  // o Pix primeiro: num piso o `spotPrice` repete o `Price` mesmo com desconto no Pix
-  const doPix = pixPublicado(item, oferta)
-  if (doPix && doPix.preco < cheio) return doPix
-  return spot !== null && spot < cheio ? { preco: spot, meio: 'A_VISTA', origem: 'API' } : null
 }
 
 export function condicoesDaBusca(item: ItemDaBusca, oferta: OfertaDaBusca): Condicoes {
   return {
     venda: vendaDe(item),
-    aVista: aVistaDaBusca(item, oferta),
+    aVista: pixPublicado(item, oferta),
     parcelasSemJuros: parcelasSemJurosDe(oferta),
   }
 }

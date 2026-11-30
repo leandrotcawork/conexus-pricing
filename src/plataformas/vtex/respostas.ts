@@ -53,7 +53,6 @@ export const Pagina = z.object({
                 Price: z.number(),
                 ListPrice: z.number(),
                 AvailableQuantity: z.number(),
-                spotPrice: z.number().nullish().catch(null),
                 Installments: z.array(ParcelaDaBusca).optional().catch(undefined),
               }),
             }),

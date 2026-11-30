@@ -19,10 +19,9 @@ const executar = promisify(execFile)
 const SCRIPT = join(import.meta.dirname, '../../scripts/gravar.ts')
 const EANS_REAIS = ['7890000000017', '7890000000024']
 const TOKEN_REAL = 'tcs_secreto_11111111111111111111'
-const PRECO =
-  /("(?:Price|ListPrice|spotPrice|Value|price|listPrice|promotional_price)": ?"?)([0-9.]+)/g
+const PRECO = /("(?:Price|ListPrice|Value|price|listPrice|promotional_price)": ?"?)([0-9.]+)/g
 /** Um valor multiplicado que atravessasse teria quatro algarismos ou mais. */
-const VALOR_REAL = /"(?:Price|ListPrice|spotPrice|Value)": ?\d{4}/
+const VALOR_REAL = /"(?:Price|ListPrice|Value)": ?\d{4}/
 
 const LOJAS = [
   { plataforma: 'vtex', config: { origem: 'https://www.telhanorte.com.br', lote: 50 } },

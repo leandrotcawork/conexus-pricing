@@ -400,9 +400,10 @@ Copafer, Quero-Quero e Amoedo seguem na busca do catálogo, sem Pix.
 
 O preço à vista é a parcela `Pix` em 1x, quando fica abaixo do preço (origem `API`). Num piso as
 parcelas vêm por caixa: as outras formas em 1x dizem em que base vieram, e o valor é dividido pelos
-m² da caixa. Se nenhuma repete o preço do m² ou o da caixa, o Pix não é usado. O `spotPrice` é só o
-segundo recurso, com o meio `A_VISTA`: num piso gravado ele repetia o `Price` com o Pix 1x mais
-barato. Essa rota não diz `IsAvailable`; a disponibilidade vem de `AvailableQuantity` acima de zero.
+m² da caixa. Se nenhuma repete o preço do m² ou o da caixa, o Pix não é usado. Sem essa parcela
+abaixo do preço, o à vista fica nulo. O `spotPrice` da rota não é usado: num piso gravado ele repetia
+o `Price` com o Pix 1x mais barato. Essa rota não diz `IsAvailable`; a disponibilidade vem de
+`AvailableQuantity` acima de zero.
 
 
 Antes de contar com uma loja, pergunte a ela um lote de EANs do catálogo, sem banco e sem Neon:

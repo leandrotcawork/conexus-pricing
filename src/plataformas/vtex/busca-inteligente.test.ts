@@ -20,7 +20,7 @@ function comCadastroNaBusca(corpo: string, { ean, reais, disponivel }: Cadastro)
   const oferta = copia?.items[0]?.sellers[0]?.commertialOffer
   assert.ok(copia && oferta)
   const AvailableQuantity = disponivel ? 10 : 0
-  Object.assign(oferta, { Price: reais, ListPrice: reais, spotPrice: reais, AvailableQuantity })
+  Object.assign(oferta, { Price: reais, ListPrice: reais, AvailableQuantity })
   const products = [...pagina.products, copia]
   return JSON.stringify({ recordsFiltered: pagina.recordsFiltered + 1, products })
 }
@@ -112,7 +112,7 @@ describe('VTEX: o Pix publicado em 1x', () => {
   test('dividir a caixa não inventa desconto de um centavo', () => {
     // 10,01 × 0,3 = 3,003: a caixa sai a 3,00, e 3,00 ÷ 0,3 daria 10,00
     const parcelas = emUmaVez(['Visa', 3], ['Pix', 3])
-    const oferta = { Price: 10.01, spotPrice: 10.01 }
+    const oferta = { Price: 10.01 }
     assert.equal(aVista(parcelas, { item: { unitMultiplier: 0.3 }, oferta }), null)
   })
 
@@ -133,13 +133,10 @@ describe('VTEX: o Pix publicado em 1x', () => {
 })
 
 describe('VTEX: o que a busca inteligente diz além do Pix', () => {
-  test('sem Pix menor, o spotPrice abaixo do preço é o segundo recurso', () => {
+  test('um spotPrice abaixo do preço não vira à vista: só o Pix publicado conta', () => {
     const oferta = { spotPrice: 9.5 }
-    const doSpot = { preco: 950, meio: 'A_VISTA', origem: 'API' }
-    assert.deepEqual(aVista(emUmaVez(['Visa', 27.25], ['Pix', 27.25]), { oferta }), doSpot)
-    assert.deepEqual(aVista([], { oferta }), doSpot)
-    const comPix = aVista(emUmaVez(['Visa', 27.25], ['Pix', 24.53]), { oferta })
-    assert.deepEqual(comPix, { preco: 981, ...PIX })
+    assert.equal(aVista(emUmaVez(['Visa', 27.25], ['Pix', 27.25]), { oferta }), null)
+    assert.equal(aVista([], { oferta }), null)
   })
 
   test('sem quantidade disponível é SEM_ESTOQUE', () => {
@@ -154,7 +151,6 @@ describe('VTEX: o que a busca inteligente diz além do Pix', () => {
         { NumberOfInstallments: 1, InterestRate: 0, PaymentSystemName: 7, Value: 'x' },
       ],
     },
-    'o spotPrice': { spotPrice: '9,50', Installments: [] },
   }
 
   for (const [caso, oferta] of Object.entries(QUEBRADAS)) {

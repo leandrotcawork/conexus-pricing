@@ -19,7 +19,6 @@ content-type: application/json; charset=utf-8
                 "Price": 10.9,
                 "ListPrice": 10.9,
                 "AvailableQuantity": 10000,
-                "spotPrice": 10.9,
                 "Installments": [
                   {
                     "NumberOfInstallments": 1,
@@ -60,7 +59,6 @@ content-type: application/json; charset=utf-8
                 "Price": 20.9,
                 "ListPrice": 30.9,
                 "AvailableQuantity": 10000,
-                "spotPrice": 20.9,
                 "Installments": [
                   {
                     "NumberOfInstallments": 1,
