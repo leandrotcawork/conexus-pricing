@@ -367,6 +367,18 @@ Cada loja tem uma rodada viva de cada vez. Enquanto uma dá sinal, a entrega de 
 recomeça na retomada, então `concluida_em − iniciada_em` é a duração da entrega que fechou, e não da
 rodada inteira.
 
+## O Pix da Condec
+
+A Condec não entrega o Pix pela API: a página do produto declara o desconto. A cada rodada, a coleta
+abre a página indicada em `paginaPix`, na config da loja, e confere o percentual contra o preço no
+Pix que a própria página mostra, com tolerância de um centavo. Se confere, o preço à vista de cada
+produto é o preço dele com esse desconto, com a origem `DERIVADO_DA_LOJA`. Se a página não abre, não
+traz as marcas ou não confere, os preços saem sem Pix e a rodada leva o aviso `PIX_SEM_REFERENCIA`.
+Sem `paginaPix`, a coleta não procura o Pix.
+
+A loja pode desligar o desconto num produto específico. A página marca isso, e a API não: o preço à
+vista derivado não vê essa exceção.
+
 ## Ensaiar um lote numa loja
 
 Antes de contar com uma loja, pergunte a ela um lote de EANs do catálogo, sem banco e sem Neon:

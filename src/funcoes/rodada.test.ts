@@ -22,7 +22,7 @@ after(async () => {
 describe('uma rodada de cada loja', () => {
   const lojas = [
     { codigo: 'telhanorte', precoA: 1090, precoB: 2090, listaA: 1090, cadastrosA: 1, pedidos: 1 },
-    { codigo: 'condec', precoA: 5090, precoB: 2090, listaA: 6090, cadastrosA: 2, pedidos: 1 },
+    { codigo: 'condec', precoA: 5090, precoB: 2090, listaA: 6090, cadastrosA: 2, pedidos: 2 },
     // na ABC o produto A é vendido por área: 10,90 a caixa de 2,5 m²
     { codigo: 'abc', precoA: 436, precoB: 2090, listaA: 436, cadastrosA: 1, pedidos: 2 },
   ]
@@ -74,6 +74,39 @@ describe('as condições chegam ao banco', () => {
       precoAvistaCentavos: 2090,
     })
     assert.ok(semProduto && Object.values(semProduto).every((valor) => valor === null))
+  })
+})
+
+describe('o Pix da Condec chega ao banco', () => {
+  test('a condec grava o Pix derivado do desconto da página ao lado do preço', async () => {
+    await using montada = await montar(banco.urlDoColetor)
+    await montada.disparar('condec')
+    const [, segunda] = await banco.condicoes()
+    assert.deepEqual(segunda, {
+      vendaPor: null,
+      m2PorCaixa: null,
+      precoAvistaCentavos: 1986,
+      avistaMeio: 'PIX',
+      avistaOrigem: 'DERIVADO_DA_LOJA',
+      parcelasSemJuros: null,
+    })
+  })
+
+  test('com a página fora, os preços saem iguais, sem Pix e com o aviso', async () => {
+    await using montada = await montar(banco.urlDoColetor, (pedido) =>
+      pedido.caminho.startsWith('/web_api/') ? comGravacao(pedido) : { status: 500 },
+    )
+    const { corpo } = await montada.disparar('condec')
+    assert.partialDeepStrictEqual(corpo, { situacao: 'CONCLUIDA' })
+    assert.deepEqual(corpo.avisos, [{ tipo: 'PIX_SEM_REFERENCIA' }])
+    assert.deepEqual(await banco.situacoes(), [
+      ['1', 'OK', 5090],
+      ['2', 'OK', 2090],
+      ['3', 'NAO_ENCONTRADO', null],
+      ['4', 'OK', 5090],
+    ])
+    const semPix = (await banco.condicoes()).every((c) => c.precoAvistaCentavos === null)
+    assert.ok(semPix)
   })
 })
 

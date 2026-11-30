@@ -23,7 +23,14 @@ const PRECO = /("(?:Price|ListPrice|price|listPrice|promotional_price)": ?"?)([0
 
 const LOJAS = [
   { plataforma: 'vtex', config: { origem: 'https://www.telhanorte.com.br', lote: 50 } },
-  { plataforma: 'tray', config: { origem: 'https://www.condec.com.br', lote: 25 } },
+  {
+    plataforma: 'tray',
+    config: {
+      origem: 'https://www.condec.com.br',
+      lote: 25,
+      paginaPix: 'https://www.condec.com.br/produto-inventado-1',
+    },
+  },
   {
     plataforma: 'wake',
     config: {

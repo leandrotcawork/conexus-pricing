@@ -74,6 +74,7 @@ export function rotuloDeCadaSituacao(
       return rodada satisfies never
   }
   switch (aviso.tipo) {
+    case 'PIX_SEM_REFERENCIA':
     case 'TOKEN_RESERVA_EM_USO':
     case 'PREPARO_FALHOU':
     case 'LOTE_REFEITO_UM_A_UM':

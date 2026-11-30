@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Gravador } from '../gravacao.ts'
 import { precosInventados } from '../gravacao.ts'
+import { marcasDaPagina } from './pix.ts'
 import { Busca } from './respostas.ts'
 
 const Recusa = z.object({ code: z.number() })
@@ -29,10 +30,21 @@ function inventarBusca(busca: Busca, url: string, ean: (real: string) => string)
   }
 }
 
+/** Só as três marcas que o adaptador lê, com outro desconto e outros preços. */
+const PAGINA_INVENTADA = `<div class="price" id="display-novopreco" data-descontopix="5%">
+<strong class="current-price" id="price_pix" data-naopromo="nao">
+    R$ 1.172,78
+</strong></div>
+<script>dataLayer = [{"priceSell":"1234.50"}]</script>`
+
 export const gravadorTray: Gravador = {
   truncado: (pedido) => ({ ...pedido, url: pedido.url.replace(/limit=\d+/, 'limit=1') }),
   erro: (pedido) => ({ ...pedido, url: new URL(ROTA_RECUSADA, pedido.url).href }),
   inventar({ caso, corpo, url, ean }) {
+    if (caso === 'preparo') {
+      if (!marcasDaPagina(corpo)) throw new Error('a página não traz as três marcas do Pix')
+      return PAGINA_INVENTADA
+    }
     if (caso === 'erro') {
       const { code } = Recusa.parse(JSON.parse(corpo))
       const texto = 'texto inventado'

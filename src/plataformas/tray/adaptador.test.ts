@@ -3,6 +3,7 @@ import { describe, test } from 'node:test'
 import { decidir } from '../../dominio/observacao.ts'
 import type { Cadastro } from '../conformidade.ts'
 import { abrirLotes, conformidade, EAN_A, EAN_B, gravacaoDe, lido } from '../conformidade.ts'
+import type { RespostaHttp } from '../contrato.ts'
 import { tray } from './adaptador.ts'
 
 const GRAVACOES = new URL('./gravacoes/', import.meta.url)
@@ -37,6 +38,22 @@ conformidade({
   gravacoes: GRAVACOES,
   config: CONFIG,
   camposInvalidos: [{ lote: 26 }, { lote: 1.5 }, { origem: 'http://www.condec.com.br' }],
+  origens: [ORIGEM],
+  comCadastro,
+})
+
+const PAGINA = `${ORIGEM}/produto-inventado-1`
+const CONFIG_COM_PIX = { ...CONFIG, paginaPix: PAGINA }
+
+conformidade({
+  adaptador: tray,
+  loja: 'com a página do Pix',
+  gravacoes: GRAVACOES,
+  config: CONFIG_COM_PIX,
+  camposInvalidos: [
+    { paginaPix: 'http://www.condec.com.br/p' },
+    { paginaPix: 'https://outra.example.com/p' },
+  ],
   origens: [ORIGEM],
   comCadastro,
 })
@@ -147,6 +164,79 @@ describe('Tray: o parcelado sem juros', () => {
       assert.equal(doQuebrado.preco, antes.preco)
       assert.equal(doQuebrado.condicoes.parcelasSemJuros, null)
       assert.equal(observada(corpo).condicoes.parcelasSemJuros, 12)
+    })
+  }
+})
+
+describe('Tray: o Pix pelo desconto que a loja declara', () => {
+  // a página gravada declara 5%, e 1234.50 com 5% são os R$ 1.172,78 que ela mostra
+  const pagina = gravacaoDe(GRAVACOES, 'preparo')
+  const lote = gravacaoDe(GRAVACOES, 'lote')
+
+  function preparado(resposta: RespostaHttp | null) {
+    const aberto = tray.abrir(CONFIG_COM_PIX)
+    assert.ok(aberto.tipo === 'ABERTO' && aberto.plano.tipo === 'COM_PREPARO')
+    const preparo = aberto.plano.lerPreparo(resposta)
+    assert.ok(preparo.tipo === 'PREPARADO')
+    const observacao = decidir(lido(preparo.lotes.ler(lote, [EAN_B])).get(EAN_B))
+    assert.ok(observacao.situacao === 'OK')
+    return { avisos: preparo.avisos, observacao, pedido: aberto.plano.preparo }
+  }
+
+  function comTroca(de: string, para: string) {
+    assert.ok(pagina.corpo.includes(de), de)
+    return preparado({ ...pagina, corpo: pagina.corpo.replace(de, para) })
+  }
+
+  test('o preparo é um GET da página da config', () => {
+    const { url, metodo } = preparado(pagina).pedido
+    assert.deepEqual([url, metodo], [PAGINA, 'GET'])
+  })
+
+  test('a página coerente dá o Pix derivado de cada preço', () => {
+    const { avisos, observacao } = preparado(pagina)
+    assert.deepEqual(avisos, [])
+    assert.equal(observacao.preco, 2090)
+    // 2090 − 5% = 1985,5, arredondado
+    assert.deepEqual(observacao.condicoes.aVista, {
+      preco: 1986,
+      meio: 'PIX',
+      origem: 'DERIVADO_DA_LOJA',
+    })
+  })
+
+  test('um centavo de diferença na página ainda confere', () => {
+    for (const noPix of ['1.172,77', '1.172,79']) {
+      const { avisos, observacao } = comTroca('1.172,78', noPix)
+      assert.deepEqual(avisos, [])
+      assert.equal(observacao.condicoes.aVista?.preco, 1986)
+    }
+  })
+
+  const SEM_REFERENCIA = {
+    'dois centavos de diferença': () => comTroca('1.172,78', '1.172,80'),
+    'o Pix da página é o próprio preço': () => comTroca('1.172,78', '1.234,50'),
+    'sem o desconto declarado': () => comTroca('data-descontopix="5%"', ''),
+    'desconto zero, com a página coerente': () => {
+      const corpo = pagina.corpo.replace('"5%"', '"0%"').replace('1.172,78', '1.234,50')
+      return preparado({ ...pagina, corpo })
+    },
+    'sem o preço no Pix': () => comTroca('id="price_pix"', 'id="outro"'),
+    'sem o preço de venda': () => comTroca('"priceSell"', '"outro"'),
+    'a página respondeu 404': () => preparado({ ...pagina, status: 404 }),
+    'a página não respondeu': () => preparado(null),
+  }
+
+  for (const [caso, preparar] of Object.entries(SEM_REFERENCIA)) {
+    test(`${caso}: o preço sai sem Pix, com o aviso`, () => {
+      const { avisos, observacao } = preparar()
+      assert.deepEqual(avisos, [{ tipo: 'PIX_SEM_REFERENCIA' }])
+      assert.equal(observacao.preco, 2090)
+      assert.deepEqual(observacao.condicoes, {
+        venda: null,
+        aVista: null,
+        parcelasSemJuros: null,
+      })
     })
   }
 })

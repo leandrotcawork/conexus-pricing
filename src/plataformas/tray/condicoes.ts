@@ -1,4 +1,4 @@
-import type { Condicoes } from '../../dominio/condicoes.ts'
+import type { AVista, Condicoes } from '../../dominio/condicoes.ts'
 import type { Cadastro } from './respostas.ts'
 
 function parcelasSemJurosDe({ payment_option_details: formas }: Cadastro): number | null {
@@ -7,7 +7,7 @@ function parcelasSemJurosDe({ payment_option_details: formas }: Cadastro): numbe
   return maior >= 2 ? maior : null
 }
 
-export function condicoesDe(cadastro: Cadastro): Condicoes {
-  // a web_api não mostra a unidade de venda nem o Pix
-  return { venda: null, aVista: null, parcelasSemJuros: parcelasSemJurosDe(cadastro) }
+export function condicoesDe(cadastro: Cadastro, aVista: AVista | null): Condicoes {
+  // a web_api não mostra a unidade de venda
+  return { venda: null, aVista, parcelasSemJuros: parcelasSemJurosDe(cadastro) }
 }
