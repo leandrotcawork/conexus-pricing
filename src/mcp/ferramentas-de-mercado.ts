@@ -36,6 +36,13 @@ const Linha = z.object({
     .number()
     .nullable()
     .describe('idem, ponderado pela venda líquida de 12 meses.'),
+  indiceAVista: z
+    .number()
+    .nullable()
+    .describe(
+      'nosso ÷ mediana dos preços à vista (o de prateleira onde não há) × 100; o nosso à vista ' +
+        'é o preço de tabela; null se nenhuma loja publica preço à vista. Agregado: média simples.',
+    ),
   gapMenorPct: Pct.nullable().describe('(nosso − menor) ÷ menor, em %; agregado: média simples.'),
   posicao: z.enum(['MAIS_BARATO', 'NA_FAIXA', 'MAIS_CARO']).nullable().describe('Só por produto.'),
   menorPrecoPct: z

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
+import type { VendaPor } from './condicoes.ts'
 import type { Cotacao } from './indicadores.ts'
 import {
   amplitude,
@@ -12,6 +13,8 @@ import {
   mudancasDePreco,
   paresDePrecos,
   posicaoDe,
+  precosAVista,
+  precosDeConcorrente,
   rupturaPct,
   tendenciaDoIndice,
 } from './indicadores.ts'
@@ -23,7 +26,16 @@ function ok(loja: string, preco: number, precoLista: number | null = null): Cota
     situacao: 'OK',
     preco: Centavos.parse(preco),
     precoLista: precoLista === null ? null : Centavos.parse(precoLista),
+    vendaPor: null,
+    precoAVista: null,
   }
+}
+
+function vendida(loja: string, preco: number, vendaPor: VendaPor, aVista?: number): Cotacao {
+  const base = ok(loja, preco)
+  assert.ok(base.situacao === 'OK')
+  const precoAVista = aVista === undefined ? null : Centavos.parse(aVista)
+  return { ...base, vendaPor, precoAVista }
 }
 
 function sem(loja: string, situacao: Exclude<Cotacao['situacao'], 'OK'>): Cotacao {
@@ -93,6 +105,24 @@ describe('o que as lojas fazem', () => {
     const agora = [ok('a', 110), ok('b', 90), ok('c', 100), sem('d', 'ERRO')]
     const antes = [ok('a', 100), sem('b', 'SEM_ESTOQUE'), ok('d', 70)]
     assert.deepEqual(paresDePrecos(agora, antes), [{ antes: 100, agora: 110 }])
+  })
+
+  test('quando a loja muda a unidade de venda, não há par: não é mudança de preço', () => {
+    const agora = [vendida('a', 100, 'M2'), vendida('b', 50, 'M2'), vendida('c', 70, 'M2')]
+    const antes = [ok('a', 285), vendida('b', 120, 'EMBALAGEM'), vendida('c', 60, 'M2')]
+    assert.deepEqual(paresDePrecos(agora, antes), [{ antes: 60, agora: 70 }])
+  })
+
+  test('a embalagem de medida desconhecida não é preço de concorrente, nem à vista', () => {
+    const cotacoes = [vendida('a', 100, 'M2'), vendida('b', 900, 'EMBALAGEM', 1)]
+    assert.deepEqual(precosDeConcorrente(cotacoes), [100])
+    assert.deepEqual(precosAVista(cotacoes), [])
+  })
+
+  test('à vista, vale o de prateleira da loja que não publica um', () => {
+    const cotacoes = [vendida('a', 100, 'M2', 90), ok('b', 120), sem('c', 'SEM_ESTOQUE')]
+    assert.deepEqual(precosAVista(cotacoes), [90, 120])
+    assert.deepEqual(precosAVista([ok('b', 120)]), [])
   })
 
   test('as mudanças contam quem subiu e desceu, com o tamanho médio só do que mudou', () => {

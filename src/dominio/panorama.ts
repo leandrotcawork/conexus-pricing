@@ -14,6 +14,7 @@ import {
   mudancasDePreco,
   paresDePrecos,
   posicaoDe,
+  precosAVista,
   precosDeConcorrente,
   proporcaoPct,
   rupturaPct,
@@ -45,7 +46,14 @@ function serieDoIndice(produtos: readonly ProdutoNaAnalise[]) {
 function comparacao(produtos: readonly ProdutoNaAnalise[]) {
   const lidos = produtos.map(({ nossoPreco, venda12m, atual }) => {
     const precos = precosDeConcorrente(atual)
-    return { nossoPreco, precos, peso: venda12m ?? 0, indice: indiceDePreco(nossoPreco, precos) }
+    return {
+      nossoPreco,
+      precos,
+      peso: venda12m ?? 0,
+      indice: indiceDePreco(nossoPreco, precos),
+      // o nosso preço à vista é o próprio preço de tabela
+      indiceAVista: indiceDePreco(nossoPreco, precosAVista(atual)),
+    }
   })
   const comIndice = lidos.flatMap(({ indice, peso }) =>
     indice === null ? [] : [{ valor: indice, peso }],
@@ -58,6 +66,7 @@ function comparacao(produtos: readonly ProdutoNaAnalise[]) {
     },
     indice: ouNulo(media(comIndice.map(({ valor }) => valor))),
     indicePonderado: ouNulo(mediaPonderada(comIndice)),
+    indiceAVista: ouNulo(media(semNulos(lidos.map(({ indiceAVista }) => indiceAVista)))),
     gapMenorPct: ouNulo(
       media(semNulos(lidos.map(({ nossoPreco, precos }) => gapParaOMenor(nossoPreco, precos)))),
     ),

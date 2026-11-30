@@ -7,6 +7,8 @@ export const VENDAS_POR = ['M2', 'EMBALAGEM', 'OUTRA'] as const
 export const MEIOS_A_VISTA = ['PIX', 'A_VISTA'] as const
 export const ORIGENS_A_VISTA = ['API', 'DERIVADO_DA_LOJA'] as const
 
+export type VendaPor = (typeof VENDAS_POR)[number]
+
 /** As casas da coluna `m2_por_caixa`. */
 const ESCALA_DO_M2 = 10_000
 
@@ -26,7 +28,7 @@ export type M2PorCaixa = z.infer<typeof M2PorCaixa>
  */
 export type Venda =
   | { readonly por: 'M2'; readonly m2PorCaixa: M2PorCaixa | null }
-  | { readonly por: Exclude<(typeof VENDAS_POR)[number], 'M2'> }
+  | { readonly por: Exclude<VendaPor, 'M2'> }
 
 /** Pagar de uma vez, condicionado à forma de pagamento; na mesma unidade do preço. */
 export type AVista = {

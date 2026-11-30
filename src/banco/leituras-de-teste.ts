@@ -107,8 +107,16 @@ const NAS_OUTRAS: readonly Antiga[] = [
     avisos: [{ tipo: 'QUEDA_DE_OK', anterior: 10, atual: 2 }, { tipo: 'TOKEN_RESERVA_EM_USO' }],
     observadas: {
       101: { situacao: 'SEM_ESTOQUE', precoCentavos: 100 },
-      102: ok(1_500),
-      103: ok(9_000),
+      102: {
+        ...ok(1_500),
+        vendaPor: 'M2',
+        m2PorCaixa: 2.5,
+        precoAvistaCentavos: 1_400,
+        avistaMeio: 'PIX',
+        avistaOrigem: 'API',
+        parcelasSemJuros: 10,
+      },
+      103: { ...ok(9_000), vendaPor: 'EMBALAGEM' },
       ...Object.fromEntries(
         PAGINADOS.map(({ codprod }) => [codprod, { situacao: 'NAO_ENCONTRADO' } as const]),
       ),

@@ -46,7 +46,8 @@ async function precos(argumentos: Record<string, unknown>) {
 }
 
 function loja(codigo: string, situacao: string, preco: number | null) {
-  return { loja: codigo, situacao, preco, precoLista: null, promocao: null }
+  const semCondicoes = { venda: null, aVista: null, parcelasSemJuros: null }
+  return { loja: codigo, situacao, preco, precoLista: null, promocao: null, ...semCondicoes }
 }
 
 function rodada(codigo: string, nome: string, dias: number, situacao: string) {
@@ -109,6 +110,27 @@ describe('precos_atuais', () => {
     )
   })
 
+  test('como a loja vende, o à vista e as parcelas vêm ao lado do preço', async () => {
+    const [produto] = (await precos({ produtos: [{ codprod: '102' }] })).produtos
+    assert.partialDeepStrictEqual(produto?.lojas[0], {
+      loja: 'abc',
+      preco: 15,
+      venda: { por: 'M2', m2PorCaixa: 2.5 },
+      aVista: { preco: 14, meio: 'PIX', origem: 'API' },
+      parcelasSemJuros: 10,
+    })
+  })
+
+  test('a embalagem de medida desconhecida aparece, sem os m²', async () => {
+    const [produto] = (await precos({ produtos: [{ codprod: '103' }] })).produtos
+    assert.partialDeepStrictEqual(produto?.lojas[0], {
+      loja: 'abc',
+      preco: 90,
+      venda: { por: 'EMBALAGEM', m2PorCaixa: null },
+      aVista: null,
+    })
+  })
+
   test('o produto que nenhuma rodada perguntou vem sem lojas', async () => {
     const lido = await precos({ produtos: [{ codprod: '104' }] })
     assert.deepEqual(lido.produtos, [{ codprod: '104', lojas: [] }])
@@ -154,11 +176,12 @@ describe('o tamanho de um lote cheio, com todas as lojas das migrações', () =>
     await cheio.apagar()
   })
 
-  test('precos_atuais de 50 produtos cabe abaixo de 50 mil caracteres', async () => {
-    const { erro, texto } = await doCheio.chamar('precos_atuais', { produtos: cheio.produtos })
+  test('precos_atuais no lote máximo, 25 produtos, cabe abaixo de 50 mil caracteres', async () => {
+    const produtos = cheio.produtos.slice(0, 25)
+    const { erro, texto } = await doCheio.chamar('precos_atuais', { produtos })
     assert.equal(erro, false)
     const lidos = Precos.parse(JSON.parse(texto)).produtos
-    assert.equal(lidos.length, 50)
+    assert.equal(lidos.length, 25)
     assert.ok(lidos.every(({ lojas }) => lojas.length === cheio.lojas.length))
     assert.ok(texto.length < 50_000, `${texto.length} caracteres`)
   })

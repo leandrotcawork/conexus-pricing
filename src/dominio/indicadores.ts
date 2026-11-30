@@ -2,13 +2,23 @@
  * Uma função pura por indicador. Preços em centavos; o que sai em % ou índice vem sem arredondar,
  * para a conta agregada não somar arredondamentos. Só preço `OK` é preço de concorrente.
  */
+import type { VendaPor } from './condicoes.ts'
 import type { Centavos, FonteCodigo } from './marcas.ts'
 import type { SituacaoObservacao } from './observacao.ts'
 import { SEMANAS_PARA_TENDENCIA } from './semanas.ts'
 
+type CotacaoOk = {
+  readonly situacao: 'OK'
+  readonly preco: Centavos
+  readonly precoLista: Centavos | null
+  /** null: a loja não diz como vende. */
+  readonly vendaPor: VendaPor | null
+  readonly precoAVista: Centavos | null
+}
+
 /** O que uma loja disse de um produto numa rodada; só o `OK` carrega preço para a análise. */
 export type Cotacao = { readonly loja: FonteCodigo } & (
-  | { readonly situacao: 'OK'; readonly preco: Centavos; readonly precoLista: Centavos | null }
+  | CotacaoOk
   | { readonly situacao: Exclude<SituacaoObservacao, 'OK'> }
 )
 
@@ -23,8 +33,23 @@ export function arredondar(valor: number, casas = 2): number {
   return Math.round(valor * escala) / escala + 0
 }
 
+/** O preço de uma embalagem de medida desconhecida não se compara com o de ninguém. */
+function comparaveis(cotacoes: readonly Cotacao[]) {
+  return cotacoes.flatMap((c) => (c.situacao === 'OK' && c.vendaPor !== 'EMBALAGEM' ? [c] : []))
+}
+
 export function precosDeConcorrente(cotacoes: readonly Cotacao[]): readonly number[] {
-  return cotacoes.flatMap((cotacao) => (cotacao.situacao === 'OK' ? [cotacao.preco] : []))
+  return comparaveis(cotacoes).map(({ preco }) => preco)
+}
+
+/**
+ * O que se paga de uma vez em cada loja: o à vista onde ela publica, e o de prateleira, que vale
+ * para qualquer forma de pagamento, onde não. Vazio se nenhuma publica à vista.
+ */
+export function precosAVista(cotacoes: readonly Cotacao[]): readonly number[] {
+  const lidas = comparaveis(cotacoes)
+  if (lidas.every(({ precoAVista }) => precoAVista === null)) return []
+  return lidas.map(({ preco, precoAVista }) => precoAVista ?? preco)
 }
 
 /** null sem valor nenhum: não existe resumo de nada. */
@@ -115,6 +140,8 @@ export function paresDePrecos(
   return agora.flatMap((atual) => {
     const anterior = antes.find(({ loja }) => loja === atual.loja)
     if (atual.situacao !== 'OK' || anterior?.situacao !== 'OK') return []
+    // preço de unidades diferentes: a passagem da caixa para o m² não é queda de preço
+    if (atual.vendaPor !== anterior.vendaPor) return []
     return [{ antes: anterior.preco, agora: atual.preco }]
   })
 }

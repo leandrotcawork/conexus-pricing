@@ -93,7 +93,7 @@ export async function abrirBancoSemeado(urlBase: string, semente: Semente) {
   }
 }
 
-/** Um lote cheio: 50 produtos, cada um com preço e preço de lista em todas as lojas das migrações. */
+/** Um lote cheio: 50 produtos, com preço, lista e condições em todas as lojas das migrações. */
 export async function abrirLoteCheio(urlBase: string) {
   const produtos = Array.from({ length: 50 }, (_, indice) => ({
     codprod: String(1001 + indice),
@@ -104,7 +104,16 @@ export async function abrirLoteCheio(urlBase: string) {
   }))
   const banco = await abrirBancoSemeado(urlBase, { produtos, todasAsLojas: true })
   const lojas = await banco.lojas()
-  const observada = { ...ok(1_234_567), precoListaCentavos: 1_500_099 }
+  const observada: Observada = {
+    ...ok(1_234_567),
+    precoListaCentavos: 1_500_099,
+    vendaPor: 'M2',
+    m2PorCaixa: 2.4425,
+    precoAvistaCentavos: 1_199_999,
+    avistaMeio: 'PIX',
+    avistaOrigem: 'DERIVADO_DA_LOJA',
+    parcelasSemJuros: 12,
+  }
   const observadas = Object.fromEntries(produtos.map(({ codprod }) => [codprod, observada]))
   const em = new Date('2026-10-28T12:00:00Z')
   await banco.gravar(lojas.map((loja) => ({ loja, em, situacao: 'CONCLUIDA', observadas })))

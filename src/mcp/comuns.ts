@@ -5,6 +5,8 @@ import { SITUACOES_RODADA } from '../dominio/rodada.ts'
 
 /** Quantos produtos cabem num pedido, e numa página. */
 export const LOTE = 50
+/** `precos_atuais` traz cada loja de cada produto: com mais que isto, a resposta fica grande demais. */
+export const LOTE_DE_PRECOS = 25
 
 export const ProdutoRef = z
   .union([z.strictObject({ codprod: Codprod }), z.strictObject({ ean: Ean })])

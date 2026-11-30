@@ -91,6 +91,19 @@ export async function responderGrupos(
 
 type Observacao = Awaited<ReturnType<Leituras['observacoes']>>[number]
 
+function condicoesAtuais(observada: Observacao) {
+  const { vendaPor, m2PorCaixa, precoAVista, avistaMeio, avistaOrigem } = observada
+  const aVista =
+    precoAVista === null || avistaMeio === null || avistaOrigem === null
+      ? null
+      : { preco: emReais(precoAVista), meio: avistaMeio, origem: avistaOrigem }
+  return {
+    venda: vendaPor === null ? null : { por: vendaPor, m2PorCaixa },
+    aVista,
+    parcelasSemJuros: observada.parcelasSemJuros,
+  }
+}
+
 function lojaAtual(loja: FonteCodigo, observada: Observacao, comDetalhes: boolean) {
   const { situacao, preco, precoLista, vendedor, url, detalhe, coletadoEm } = observada
   const promocao = preco === null ? null : promocaoDeclarada(preco, precoLista)
@@ -101,6 +114,7 @@ function lojaAtual(loja: FonteCodigo, observada: Observacao, comDetalhes: boolea
     preco: emReais(preco),
     precoLista: emReais(precoLista),
     promocao: promocao === null ? null : arredondar(promocao, 4),
+    ...condicoesAtuais(observada),
     ...(comDetalhes ? { detalhes } : {}),
   }
 }

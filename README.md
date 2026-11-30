@@ -187,8 +187,8 @@ Mastra prefixa o nome do servidor nas ferramentas (`precos_buscar_produtos`).
 | --- | --- |
 | `buscar_produtos` | Até 50 códigos ou EANs de uma vez, ou texto, marca e grupo (com os subgrupos), 50 por página |
 | `grupos_produto` | A árvore de categorias, com quantos produtos cada uma tem e quantos têm preço de concorrente |
-| `precos_atuais` | Para até 50 produtos, o que a última rodada `CONCLUIDA` ou `SUSPEITA` de cada loja ativa viu; URL e vendedor só com `detalhes` |
-| `panorama_precos` | Indicadores de produtos, um grupo, uma marca ou o catálogo, por produto, grupo, marca ou loja: índice, gap para o menor, posição, cobertura, promoção, ruptura, mudanças e tendência |
+| `precos_atuais` | Para até 25 produtos, o que a última rodada `CONCLUIDA` ou `SUSPEITA` de cada loja ativa viu, com a unidade de venda, o preço à vista e o parcelado sem juros; URL e vendedor só com `detalhes` |
+| `panorama_precos` | Indicadores de produtos, um grupo, uma marca ou o catálogo, por produto, grupo, marca ou loja: índice, gap para o menor, posição, cobertura, promoção, ruptura, mudanças e tendência, com o índice à vista ao lado do índice |
 | `saude_coleta` | A última rodada de cada loja: situação, contagens, avisos, idade e cobertura do catálogo |
 
 `NAO_ENCONTRADO` quer dizer que a loja não vende o produto. `ERRO` quer dizer que a coleta falhou, e
