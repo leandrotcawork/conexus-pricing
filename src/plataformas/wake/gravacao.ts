@@ -3,6 +3,7 @@ import type { PedidoHttp } from '../contrato.ts'
 import type { Gravador } from '../gravacao.ts'
 import { precosInventados } from '../gravacao.ts'
 import { TOKEN_NO_HTML } from './adaptador.ts'
+import type { Cadastro } from './respostas.ts'
 import { Resposta } from './respostas.ts'
 
 const TOKEN_INVENTADO = 'tcs_inventado_00000000000000000000'
@@ -20,6 +21,35 @@ function inventarHome(html: string): string {
   return `<!doctype html>\n<script>const clientConfig={${declarado}}</script>`
 }
 
+const EAN_POR_AREA = '2000000000011'
+const FATOR_INVENTADO = 2.5
+const PARCELAS_INVENTADAS = 10
+
+type Precos = NonNullable<Cadastro['prices']>
+
+function planosInventados(price: number): Precos['installmentPlans'] {
+  const parcelado = { number: PARCELAS_INVENTADAS, value: price / PARCELAS_INVENTADAS }
+  return [
+    { displayName: 'Pix inventado', installments: [{ number: 1, value: price }] },
+    { displayName: 'Cartão inventado', installments: [{ number: 1, value: price }, parcelado] },
+  ]
+}
+
+/** Só inventa o que a loja mandou: um campo que ela não publica continua fora da gravação. */
+function inventarPrecos(real: Precos, preco: (real: number) => number, porArea: boolean): Precos {
+  const price = preco(real.price)
+  return {
+    price,
+    listPrice: preco(real.listPrice),
+    multiplicationFactor: real.multiplicationFactor && (porArea ? FATOR_INVENTADO : 1),
+    bestInstallment: real.bestInstallment && {
+      number: PARCELAS_INVENTADAS,
+      fees: real.bestInstallment.fees,
+    },
+    installmentPlans: real.installmentPlans && planosInventados(price),
+  }
+}
+
 function inventarProdutos(resposta: Resposta, ean: (real: string) => string): Resposta {
   const products = resposta.data?.products
   if (!products) {
@@ -33,17 +63,19 @@ function inventarProdutos(resposta: Resposta, ean: (real: string) => string): Re
   )
   const edges = products.edges.map(({ node }, indice) => {
     const alias = `produto-inventado-${indice + 1}`
-    const prices = node.prices && {
-      price: preco(node.prices.price),
-      listPrice: preco(node.prices.listPrice),
-    }
+    const eanGravado = node.ean && ean(node.ean)
+    // só o primeiro EAN pedido é vendido por área
+    const porArea = eanGravado === EAN_POR_AREA
+    const prices = node.prices && inventarPrecos(node.prices, preco, porArea)
+    const unidade = { name: 'Unidade', value: porArea ? 'M2' : 'PC' }
     return {
       node: {
-        ean: node.ean && ean(node.ean),
+        ean: eanGravado,
         alias,
         aliasComplete: `produto/${alias}`,
         available: node.available,
         prices,
+        attributes: node.attributes && [unidade],
       },
     }
   })

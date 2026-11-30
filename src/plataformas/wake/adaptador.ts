@@ -1,9 +1,8 @@
 import { z } from 'zod'
-import { SEM_CONDICOES } from '../../dominio/condicoes.ts'
 import type { Ean } from '../../dominio/marcas.ts'
-import { centavosDeReais } from '../../dominio/marcas.ts'
 import type { LeituraLote, Lotes, PedidoHttp, RespostaHttp } from '../contrato.ts'
 import { criarAdaptador, invalido, lerCorpo, porEan, UrlHttps } from '../leitura.ts'
+import { valoresDe } from './condicoes.ts'
 import { Resposta } from './respostas.ts'
 
 /** A API recusa pedir mais de 50 itens por página (wake.py:36-38). */
@@ -18,7 +17,10 @@ const CONSULTA = `query($eans: [String], $n: Int!) {
     pageInfo { hasNextPage }
     edges { node {
       ean alias aliasComplete available
-      prices { price listPrice }
+      prices { price listPrice multiplicationFactor
+        bestInstallment { number fees }
+        installmentPlans { displayName installments { number value } } }
+      attributes { name value }
     } }
   }
 }`
@@ -66,12 +68,10 @@ function ler(loja: string, resposta: RespostaHttp, eans: readonly Ean[]): Leitur
   const publicadas = data.products.edges.map(({ node }) => ({
     ean: node.ean,
     oferta: {
-      preco: node.prices && centavosDeReais(node.prices.price),
-      precoLista: node.prices && centavosDeReais(node.prices.listPrice),
+      ...valoresDe(node),
       disponivel: node.available,
       vendedor: null,
       url: enderecoDoProduto(loja, node.aliasComplete || node.alias),
-      condicoes: SEM_CONDICOES,
     },
   }))
   return porEan(publicadas, eans)
