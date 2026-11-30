@@ -25,12 +25,16 @@ function concluida(loja: string, observadas: RodadaDeTeste['observadas'], em = E
   return { loja, em, situacao: 'CONCLUIDA' as const, observadas }
 }
 
+function suspeita(loja: string, observadas: RodadaDeTeste['observadas']) {
+  return { loja, em: ESTA, situacao: 'SUSPEITA' as const, observadas }
+}
+
 const PRINCIPAIS = [
   concluida('telhanorte', { 1: ok(100), 2: SEM_ESTOQUE }),
   concluida('condec', { 3: NAO_ENCONTRADO }),
-  // o OK de uma rodada antiga da principal não conta mais
+  // o OK de uma rodada antiga da principal não conta mais: a SUSPEITA também dá preço
   concluida('abc', { 4: ok(100) }, SEMANA_PASSADA),
-  concluida('abc', { 4: NAO_ENCONTRADO }),
+  suspeita('abc', { 4: NAO_ENCONTRADO }),
 ]
 
 async function semear(rodadas: readonly RodadaDeTeste[]) {
@@ -51,33 +55,32 @@ function linhaDa(saida: string, loja: string) {
 }
 
 describe('scripts/exclusivos.ts', () => {
-  test('conta o OK da loja nova sem OK em nenhuma principal, na última CONCLUIDA', async () => {
+  test('conta o OK da loja nova que nenhuma principal vende, na última com preço', async () => {
     await using banco = await semear([
       ...PRINCIPAIS,
-      // 1 a principal acha; 2, 3 e 4 não; 5 a loja nova não tem à venda
+      // 1 e 2 a principal vende, o 2 sem estoque; 3 e 4 não; 5 a loja nova não tem à venda
       concluida('balaroti', { 1: ok(90), 2: ok(90), 3: ok(90), 4: ok(90), 5: SEM_ESTOQUE }),
-      concluida('copafer', { 5: ok(80) }, SEMANA_PASSADA),
-      // SUSPEITA e FALHOU não são a última concluída
-      { loja: 'copafer', em: ESTA, situacao: 'SUSPEITA', observadas: { 1: ok(80) } },
+      concluida('copafer', { 3: ok(80), 5: ok(80) }, SEMANA_PASSADA),
+      suspeita('copafer', { 1: ok(80), 5: ok(80) }),
     ])
 
     const { stdout } = await banco.rodar()
 
-    assert.equal(linhaDa(stdout, 'balaroti'), '| balaroti | 2026-11-30T09:00:00.000Z | 4 | 3 |')
-    assert.equal(linhaDa(stdout, 'copafer'), '| copafer | 2026-11-23T09:00:00.000Z | 1 | 1 |')
-    assert.equal(linhaDa(stdout, 'amoedo'), '| amoedo | sem rodada concluída | - | - |')
+    assert.equal(linhaDa(stdout, 'balaroti'), '| balaroti | 2026-11-30T09:00:00.000Z | 4 | 2 |')
+    assert.equal(linhaDa(stdout, 'copafer'), '| copafer | 2026-11-30T09:00:00.000Z | 2 | 1 |')
+    assert.equal(linhaDa(stdout, 'amoedo'), '| amoedo | sem rodada com preço | - | - |')
     assert.match(stdout, /abc: 2026-11-30T09:00:00\.000Z/)
     for (const principal of ['telhanorte', 'condec', 'abc']) {
       assert.equal(linhaDa(stdout, principal), undefined)
     }
   })
 
-  test('sem rodada concluída de uma principal, não mede: a conta sairia inflada', async () => {
+  test('sem rodada com preço de uma principal, não mede: a conta sairia inflada', async () => {
     await using banco = await semear([
       ...PRINCIPAIS.filter(({ loja }) => loja !== 'condec'),
       concluida('balaroti', { 1: ok(90) }),
     ])
 
-    await assert.rejects(banco.rodar(), /sem rodada concluída em: condec/)
+    await assert.rejects(banco.rodar(), /sem rodada com preço em: condec/)
   })
 })

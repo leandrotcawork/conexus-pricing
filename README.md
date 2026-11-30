@@ -305,10 +305,11 @@ LEITOR_DATABASE_URL=<url da role de leitura> node scripts/exclusivos.ts
 ```
 
 As principais são a Telha Norte, a Condec e a ABC. Para cada uma das outras lojas ativas, o script
-conta os produtos `OK` na última rodada `CONCLUIDA` dela que não têm `OK` na última `CONCLUIDA` de
-nenhuma principal. Ele mostra a data de cada rodada usada: confira se são da mesma semana. Se uma
-principal não tiver rodada `CONCLUIDA`, ele não mede, porque a conta sairia inflada. O script só lê o
-banco.
+conta os produtos `OK` na última rodada dela que nenhuma principal vende na última rodada, com
+estoque (`OK`) ou sem (`SEM_ESTOQUE`). A última rodada de cada loja é a mais nova que dá preço:
+`CONCLUIDA` ou `SUSPEITA`. Ele mostra a data de cada rodada usada: confira se são da mesma semana.
+Se uma principal não tiver rodada que dá preço, ele não mede, porque a conta sairia inflada. O
+script só lê o banco.
 
 ## Paridade com o MetalPrice
 

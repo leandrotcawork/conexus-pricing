@@ -5,13 +5,14 @@ import { LOJAS_PRINCIPAIS } from '../dominio/fonte.ts'
 import { Ean, RodadaId } from '../dominio/marcas.ts'
 import { SITUACOES_OBSERVACAO } from '../dominio/observacao.ts'
 import type { Banco } from './conexao.ts'
+import { COM_PRECOS } from './leituras.ts'
 import { fonte, observacao, produto, rodada } from './tabelas.ts'
 
 const RodadaDaLoja = z.object({
   id: RodadaId,
   loja: z.enum(LOJAS_PRINCIPAIS),
   agendadaPara: z.date(),
-  situacao: z.enum(['CONCLUIDA', 'SUSPEITA']),
+  situacao: z.enum(COM_PRECOS),
 })
 
 /** As rodadas que dão preço nas principais, da mais nova para a mais velha. */
@@ -28,7 +29,7 @@ export async function rodadasDasPrincipais(banco: Banco) {
     .where(
       and(
         inArray(fonte.codigo, [...LOJAS_PRINCIPAIS]),
-        inArray(rodada.situacao, ['CONCLUIDA', 'SUSPEITA']),
+        inArray(rodada.situacao, COM_PRECOS),
       ),
     )
     .orderBy(desc(rodada.agendadaPara))

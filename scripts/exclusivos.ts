@@ -1,6 +1,7 @@
 /**
- * Quantos produtos cada loja nova tem OK, na última rodada concluída dela, sem OK na última
- * concluída de nenhuma das principais. Só lê o banco, com a role de leitura.
+ * Quantos produtos cada loja nova tem OK, na última rodada que dá preço dela, que nenhuma das
+ * principais vende (OK ou SEM_ESTOQUE) na última rodada que dá preço. Só lê o banco, com a role de
+ * leitura.
  */
 import { abrirBanco, fecharBanco } from '../src/banco/conexao.ts'
 import { medirExclusivos } from '../src/banco/exclusivos.ts'
@@ -18,7 +19,7 @@ try {
   for (const { loja, medida } of novas) {
     const colunas = medida
       ? [medida.agendadaPara.toISOString(), medida.ok, medida.soEla]
-      : ['sem rodada concluída', '-', '-']
+      : ['sem rodada com preço', '-', '-']
     console.log(`| ${[loja, ...colunas].join(' | ')} |`)
   }
 } finally {
