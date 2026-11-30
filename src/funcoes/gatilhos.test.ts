@@ -15,21 +15,14 @@ async function gatilhosDoNeonTs() {
 }
 
 describe('a agenda declarada no neon.ts', () => {
-  test('cada loja das migrações tem um gatilho semanal ligado na rota dela', async () => {
+  test('cada loja das migrações tem um gatilho semanal na rota dela', async () => {
     const gatilhos = await gatilhosDoNeonTs()
-    const declarados = gatilhos.map((g) => [
-      g.type,
-      g.name,
-      g.functionSlug,
-      g.functionPath,
-      g.enabled,
-    ])
+    const declarados = gatilhos.map((g) => [g.type, g.name, g.functionSlug, g.functionPath])
     const esperados = fontesDasMigracoes().map(({ codigo }) => [
       'schedule',
       `coleta-${codigo}`,
       'coleta',
       `/${codigo}`,
-      true,
     ])
     assert.ok(esperados.length > 0)
     assert.deepEqual(declarados.sort(), esperados.sort())
@@ -52,6 +45,12 @@ describe('a agenda declarada no neon.ts', () => {
 })
 
 describe('o interruptor das lojas', () => {
+  test('sem loja pausada, todos os gatilhos ficam ligados', () => {
+    const gatilhos = Object.values(gatilhosSemanais([]))
+    assert.equal(gatilhos.length, fontesDasMigracoes().length)
+    assert.ok(gatilhos.every((gatilho) => gatilho.enabled))
+  })
+
   test('a loja pausada continua declarada, desligada, e as outras ficam ligadas', () => {
     const gatilhos = Object.entries(gatilhosSemanais(['balaroti']))
     assert.equal(gatilhos.length, fontesDasMigracoes().length)
