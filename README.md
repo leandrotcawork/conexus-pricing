@@ -91,7 +91,8 @@ A publicação não roda no CI. Cada uma é feita à mão, com a autorização d
 
    `openssl rand -hex 24` gera um valor que o Neon aceita como senha e que não precisa de escape na URL.
 
-3. Aplique as migrações. O comando cria o que falta e define a senha de cada role a partir da URL
+3. Aplique as migrações. Num banco que já coletava, leia antes [a migração de uma rodada viva por
+   loja](#antes-de-migrar-uma-rodada-viva-por-loja). O comando cria o que falta e define a senha de cada role a partir da URL
    correspondente. Rodar de novo não aplica nada.
 
    ```sh
@@ -265,8 +266,22 @@ cada uma das seguintes, 30 minutos depois, na ordem em que as migrações as cri
 `npx neon deploy` cria os gatilhos que faltam e atualiza os que mudaram. `npx neon triggers list`
 mostra o que está no ar.
 
-A migração `rodada_viva` impede duas rodadas `RODANDO` da mesma loja. Ela falha num banco que já
-tenha duas: feche uma antes de migrar.
+### Antes de migrar: uma rodada viva por loja
+
+A migração `rodada_viva` impede duas rodadas `RODANDO` da mesma loja e falha num banco que já tenha
+duas. Antes do `npm run migrar`, como dono do banco, veja se há alguma loja nesse caso:
+
+```sql
+SELECT fonte_id, count(*) FROM precos.rodada WHERE situacao = 'RODANDO' GROUP BY 1 HAVING count(*) > 1;
+```
+
+Se a consulta trouxer linhas, feche as órfãs, as que estão há mais de 15 minutos sem sinal, como a
+própria coleta as fecha. Depois rode a primeira consulta de novo.
+
+```sql
+UPDATE precos.rodada SET situacao = 'INTERROMPIDA', concluida_em = now()
+WHERE situacao = 'RODANDO' AND sinal_em < now() - interval '15 minutes';
+```
 
 ### Pausar e religar uma loja
 
