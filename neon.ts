@@ -1,5 +1,6 @@
 import { defineConfig } from '@neon/config/v1'
 import { empacotarComCrawlee, empacotarComSkill } from './scripts/empacotar.ts'
+import { fontesDasMigracoes } from './scripts/fontes.ts'
 import { valoresDaPublicacao } from './src/config.ts'
 
 const valores = valoresDaPublicacao()
@@ -9,7 +10,37 @@ function obrigatoria(value: string | undefined) {
   return { value, required: true }
 }
 
+/** Para pausar uma loja, ponha o código dela aqui e publique: o gatilho fica, desligado. */
+const PAUSADAS: readonly string[] = []
+
+/** Segunda-feira às 09:00 UTC, 6h em Brasília. */
+const PRIMEIRA_RODADA_MIN = 9 * 60
+// mais que os 13 minutos de uma entrega e a reentrega de 15: uma loja por vez no caso comum
+const ENTRE_LOJAS_MIN = 30
+
+/** Um por loja das migrações, na ordem delas: uma loja nova não muda o horário das outras. */
+function gatilhosSemanais() {
+  const lojas = fontesDasMigracoes().map(({ codigo }) => String(codigo))
+  const desconhecida = PAUSADAS.find((pausada) => !lojas.includes(pausada))
+  if (desconhecida) throw new Error(`PAUSADAS tem uma loja que não existe: ${desconhecida}`)
+  return Object.fromEntries(
+    lojas.map((loja, ordem) => {
+      const minuto = PRIMEIRA_RODADA_MIN + ordem * ENTRE_LOJAS_MIN
+      const gatilho = {
+        type: 'schedule' as const,
+        function: 'coleta',
+        functionPath: `/${loja}`,
+        cron: `${minuto % 60} ${Math.floor(minuto / 60)} * * 1`,
+        // declarado sempre: cada publicação impõe o que está no arquivo
+        enabled: !PAUSADAS.includes(loja),
+      }
+      return [`coleta-${loja}`, gatilho] as const
+    }),
+  )
+}
+
 export default defineConfig({
+  triggers: gatilhosSemanais(),
   functions: {
     coleta: {
       name: 'coleta de precos',
