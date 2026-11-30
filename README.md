@@ -6,14 +6,14 @@ que serve o MCP.
 
 ## Estado
 
-Etapa E5, no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava os grupos de produto e os produtos, cada um com
-o grupo, a classe ABC e a venda de 12 meses. A Function de coleta roda a rodada de uma loja quando o
-gatilho do Neon a chama: pergunta a ela cada produto do catálogo e grava o que ela respondeu. A
-Function de MCP serve cinco ferramentas de leitura, com os indicadores contra a concorrência já
-calculados, e a skill que ensina a analisá-los. O `neon.ts` declara a [agenda
-semanal](#agenda-semanal), um gatilho por loja, e a [paridade](#paridade-com-o-metalprice) compara a
-coleta com o MetalPrice. As
-migrações criam o schema `precos`, as duas roles e as lojas abaixo.
+Etapa E5, no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava os grupos de
+produto e os produtos, cada um com o grupo, a classe ABC e a venda de 12 meses. A Function de coleta
+roda a rodada de uma loja quando o gatilho do Neon a chama: pergunta a ela cada produto do catálogo
+e grava o que ela respondeu. A Function de MCP serve cinco ferramentas de leitura, com os
+indicadores contra a concorrência já calculados, e a skill que ensina a analisá-los. O `neon.ts`
+declara a [agenda semanal](#agenda-semanal), um gatilho por loja, e a
+[paridade](#paridade-com-o-metalprice) compara a coleta com o MetalPrice. As migrações criam o
+schema `precos`, as duas roles e as lojas abaixo.
 
 | Código | Loja | Plataforma |
 | --- | --- | --- |
