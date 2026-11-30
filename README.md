@@ -11,7 +11,8 @@ o grupo, a classe ABC e a venda de 12 meses. A Function de coleta roda a rodada 
 gatilho do Neon a chama: pergunta a ela cada produto do catálogo e grava o que ela respondeu. A
 Function de MCP serve cinco ferramentas de leitura, com os indicadores contra a concorrência já
 calculados, e a skill que ensina a analisá-los. O `neon.ts` declara a [agenda
-semanal](#agenda-semanal), um gatilho por loja. A paridade com o MetalPrice ainda não está aqui. As
+semanal](#agenda-semanal), um gatilho por loja, e a [paridade](#paridade-com-o-metalprice) compara a
+coleta com o MetalPrice. As
 migrações criam o schema `precos`, as duas roles e as lojas abaixo.
 
 | Código | Loja | Plataforma |
@@ -290,6 +291,29 @@ conta os produtos `OK` na última rodada `CONCLUIDA` dela que não têm `OK` na 
 nenhuma principal. Ele mostra a data de cada rodada usada: confira se são da mesma semana. Se uma
 principal não tiver rodada `CONCLUIDA`, ele não mede, porque a conta sairia inflada. O script só lê o
 banco.
+
+## Paridade com o MetalPrice
+
+Rode o MetalPrice no mesmo dia da coleta semanal, no horário de Brasília. Quando ele terminar, feche-o
+e copie `dados/metalprice.db`, junto com o `metalprice.db-wal` e o `metalprice.db-shm` se existirem,
+para uma pasta fora do repositório. Aponte o script para a cópia, nunca para o original:
+
+```sh
+LEITOR_DATABASE_URL=<url da role de leitura> node scripts/paridade.ts <pasta>/metalprice.db
+```
+
+O script usa a última pesquisa `CONCLUIDA` do arquivo e, em cada uma das três principais, a rodada
+`CONCLUIDA` ou `SUSPEITA` mais nova do mesmo dia. Se faltar a rodada de uma delas, ele não compara.
+Confira na primeira linha da saída a pesquisa escolhida: um teste ou uma pesquisa de uma marca só
+também fecham como `CONCLUIDA`.
+
+A saída tem um resumo por loja e uma linha por loja e EAN que os dois cobrem, com a situação e o preço
+de cada lado: `igual`, `preço diferente` ou `situação diferente`. O resumo conta à parte os EANs que só
+um lado tem. Se dois cadastros do mesmo EAN discordam num lado, a linha mostra os dois, ligados por
+`e`. A explicação de cada diferença é de quem lê. A saída tem EANs e preços reais: guarde-a fora do
+repositório.
+
+O script abre o arquivo só para leitura e só lê o banco novo.
 
 ## Rodar uma loja à mão
 
