@@ -24,7 +24,7 @@ export function entrega(codigo: string, agendadaPara: string, cabecalhos?: Recor
 }
 
 export function cortaOLote(...[pedido]: Parameters<Roteiro>) {
-  const emLote = pedido.caminho.split('alternateIds_Ean').length > 2
+  const emLote = pedido.caminho.includes(';')
   return comGravacao(pedido, emLote ? 'truncado' : 'lote')
 }
 

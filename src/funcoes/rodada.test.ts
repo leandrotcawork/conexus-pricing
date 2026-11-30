@@ -111,13 +111,16 @@ describe('o Pix da Condec chega ao banco', () => {
 })
 
 describe('as condições da VTEX chegam ao banco', () => {
-  test('a telhanorte grava a venda por m² sem mexer no preço, e as parcelas', async () => {
+  test('a telhanorte grava a venda por m², as parcelas e o Pix da caixa já por m²', async () => {
     await using montada = await montar(banco.urlDoColetor)
     await montada.disparar('telhanorte')
     const [primeira, segunda] = await banco.condicoes()
     const semAVista = { precoAvistaCentavos: null, avistaMeio: null, avistaOrigem: null }
+    // a caixa de 2,5 m² sai a 24,53 no Pix
     assert.deepEqual(primeira, {
-      ...semAVista,
+      precoAvistaCentavos: 981,
+      avistaMeio: 'PIX',
+      avistaOrigem: 'API',
       vendaPor: 'M2',
       m2PorCaixa: 2.5,
       parcelasSemJuros: 10,

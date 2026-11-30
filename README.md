@@ -6,7 +6,7 @@ que serve o MCP.
 
 ## Estado
 
-Etapa M2, primeira parte, no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava
+Etapa M2 no código e ainda não publicada. A carga do catálogo lê o Sankhya e grava
 os grupos de produto e os produtos, cada um com o grupo, a classe ABC e a venda de 12 meses. A
 Function de coleta roda a rodada de uma loja quando o gatilho do Neon a chama: pergunta a ela cada
 produto do catálogo e grava o que ela respondeu. A Function de MCP serve cinco ferramentas de
@@ -35,6 +35,7 @@ O `neon.ts` declara a [agenda semanal](#agenda-semanal), um gatilho por loja, e 
 | E4b | Grupo, classe e venda no catálogo; cinco ferramentas com indicadores; skill servida pelo MCP |
 | E5 | Agenda semanal e paridade com o MetalPrice |
 | M2, primeira parte | Piso comparado por m²; Pix da ABC e parcelado sem juros de Telha Norte, ABC e Condec ao lado do preço |
+| M2, segunda parte | Pix da Condec e da Telha Norte ao lado do preço |
 
 ## Como rodar
 
@@ -379,7 +380,19 @@ Sem `paginaPix`, a coleta não procura o Pix.
 A loja pode desligar o desconto num produto específico. A página marca isso, e a API não: o preço à
 vista derivado não vê essa exceção.
 
-## Ensaiar um lote numa loja
+## O Pix da Telha Norte
+
+A busca do catálogo, que as lojas VTEX usam, publica a parcela Pix igual às outras formas em 1x,
+mesmo quando a loja dá desconto no Pix. A busca inteligente mostra o desconto e aceita vários EANs
+por pedido, com o total no corpo. Só a Telha Norte usa essa rota, pelo campo `rota` da config;
+Copafer, Quero-Quero e Amoedo seguem na busca do catálogo, sem Pix.
+
+O preço à vista é a parcela `Pix` em 1x, quando fica abaixo do preço (origem `API`). Num piso as
+parcelas vêm por caixa: as outras formas em 1x dizem em que base vieram, e o valor é dividido pelos
+m² da caixa. Se nenhuma repete o preço do m² ou o da caixa, o Pix não é usado. O `spotPrice` é só o
+segundo recurso, com o meio `A_VISTA`: num piso gravado ele repetia o `Price` com o Pix 1x mais
+barato. Essa rota não diz `IsAvailable`; a disponibilidade vem de `AvailableQuantity` acima de zero.
+
 
 Antes de contar com uma loja, pergunte a ela um lote de EANs do catálogo, sem banco e sem Neon:
 
@@ -404,7 +417,8 @@ de novo, com dois EANs que a loja vende:
 
 ```sh
 node scripts/gravar.ts vtex '{"origem":"https://www.telhanorte.com.br","lote":50}' <ean> <ean>
-node scripts/gravar.ts tray '{"origem":"https://www.condec.com.br","lote":25}' <ean> <ean>
+node scripts/gravar.ts vtex '{"origem":"https://www.telhanorte.com.br","lote":50,"rota":"BUSCA_INTELIGENTE"}' <ean> <ean> --destino src/plataformas/vtex/gravacoes/busca-inteligente
+node scripts/gravar.ts tray '{"origem":"https://www.condec.com.br","lote":25,"paginaPix":"<página de um produto>"}' <ean> <ean>
 node scripts/gravar.ts wake '{"loja":"https://www.abcdaconstrucao.com.br","api":"https://storefront-api.fbits.net/graphql","lote":25}' <ean> <ean>
 ```
 

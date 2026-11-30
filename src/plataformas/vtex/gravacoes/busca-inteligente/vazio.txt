@@ -1,0 +1,8 @@
+www.telhanorte.com.br · GET /api/io/_v/api/intelligent-search/product_search/?query=sku.ean:2000000000008&count=50&page=1 · 2026-11-30
+HTTP 200
+content-type: application/json; charset=utf-8
+
+{
+  "recordsFiltered": 0,
+  "products": []
+}

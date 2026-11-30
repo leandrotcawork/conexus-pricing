@@ -3,6 +3,7 @@ import type { Ean } from '../../dominio/marcas.ts'
 import { centavosDeReais } from '../../dominio/marcas.ts'
 import type { LeituraLote, PedidoHttp, RespostaHttp } from '../contrato.ts'
 import { criarAdaptador, invalido, lerCorpo, porEan, UrlHttps } from '../leitura.ts'
+import { lotesDaBusca } from './busca-inteligente.ts'
 import { condicoesDe } from './condicoes.ts'
 import { Busca } from './respostas.ts'
 
@@ -54,9 +55,17 @@ function ler(resposta: RespostaHttp, eans: readonly Ean[]): LeituraLote {
 
 export const vtex = criarAdaptador({
   plataforma: 'vtex',
-  config: z.object({ origem: UrlHttps, lote: z.number().int().min(1).max(ITENS_POR_PAGINA) }),
-  planejar: ({ origem, lote }) => ({
+  config: z.object({
+    origem: UrlHttps,
+    lote: z.number().int().min(1).max(ITENS_POR_PAGINA),
+    /** Sem o campo, a busca do catálogo, que não mostra o desconto no Pix. */
+    rota: z.literal('BUSCA_INTELIGENTE').optional(),
+  }),
+  planejar: ({ origem, lote, rota }) => ({
     tipo: 'DIRETO',
-    lotes: { maximo: lote, pedido: (eans) => pedido(origem, eans), ler },
+    lotes:
+      rota === 'BUSCA_INTELIGENTE'
+        ? lotesDaBusca({ origem, lote, porPagina: ITENS_POR_PAGINA })
+        : { maximo: lote, pedido: (eans) => pedido(origem, eans), ler },
   }),
 })

@@ -112,6 +112,8 @@ export function comGravacao(pedido: PedidoRecebido, caso: Caso = 'lote'): Rotead
     (plataforma === 'wake' && pedido.metodo === 'GET') ||
     (plataforma === 'tray' && !pedido.caminho.startsWith('/web_api/'))
   const gravado = preparo ? 'preparo' : caso
-  const arquivo = new URL(`../plataformas/${plataforma}/gravacoes/${gravado}.txt`, import.meta.url)
+  const daBusca = pedido.caminho.startsWith('/api/io/')
+  const pasta = `${plataforma}/gravacoes${daBusca ? '/busca-inteligente' : ''}`
+  const arquivo = new URL(`../plataformas/${pasta}/${gravado}.txt`, import.meta.url)
   return lerGravacao(readFileSync(arquivo, 'utf8'))
 }
