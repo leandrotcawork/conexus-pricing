@@ -183,3 +183,27 @@ describe('VTEX: a unidade e as parcelas', () => {
     assert.equal(observacao.condicoes.aVista, null)
   })
 })
+
+describe('VTEX: uma condição fora da forma', () => {
+  const { lotes } = abrirLotes(vtex, CONFIG, () => assert.fail('a VTEX não tem preparo'))
+  const lote = gravacaoDe(GRAVACOES, 'lote')
+
+  for (const Installments of [null, [{ NumberOfInstallments: null, InterestRate: null }]]) {
+    const nome = JSON.stringify(Installments)
+    test(`${nome} não derruba o lote: o preço é gravado e a condição fica nula`, () => {
+      const busca = JSON.parse(lote.corpo)
+      const item = busca[0].items[0]
+      Object.assign(item, { measurementUnit: 7, unitMultiplier: 'um' })
+      item.sellers[0].commertialOffer.Installments = Installments
+      const corpo = JSON.stringify(busca)
+      const ofertas = lido(lotes.ler({ ...lote, corpo }, [EAN_A, EAN_B]))
+      const doQuebrado = decidir(ofertas.get(EAN_A))
+      assert.ok(doQuebrado.situacao === 'OK')
+      assert.equal(doQuebrado.preco, 1090)
+      assert.deepEqual(doQuebrado.condicoes, { venda: null, aVista: null, parcelasSemJuros: null })
+      const inteiro = decidir(ofertas.get(EAN_B))
+      assert.ok(inteiro.situacao === 'OK')
+      assert.deepEqual([inteiro.preco, inteiro.condicoes.parcelasSemJuros], [2090, 10])
+    })
+  }
+})

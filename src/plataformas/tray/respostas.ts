@@ -21,7 +21,8 @@ export const Busca = z.object({
         promotional_price: Reais,
         available: z.enum(['0', '1']),
         url: z.object({ https: z.string() }),
-        payment_option_details: z.array(FormaDePagamento).nullish(),
+        // fora da forma, a condição fica nula; não invalida o lote nem o preço
+        payment_option_details: z.array(FormaDePagamento).nullish().catch(null),
       }),
     }),
   ),

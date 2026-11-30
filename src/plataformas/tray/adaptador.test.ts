@@ -131,4 +131,22 @@ describe('Tray: o parcelado sem juros', () => {
     const semCampo = gravacaoDe(GRAVACOES, 'lote')
     assert.equal(observada(semCampo.corpo).condicoes.parcelasSemJuros, null)
   })
+
+  for (const formas of [[{ plots: '', tax: null }], [{ plots: 12, tax: 0 }], 'indisponível']) {
+    const nome = JSON.stringify(formas)
+    test(`formas ${nome} não derrubam o lote: o preço é gravado e a condição fica nula`, () => {
+      const busca = lerCorpoGravado(comFormas.corpo)
+      const quebrados = busca.Products.filter(({ Product }) => Product.ean === EAN_B)
+      for (const { Product } of quebrados)
+        Object.assign(Product, { payment_option_details: formas })
+      const corpo = JSON.stringify(busca)
+      const ofertas = lido(lotes.ler({ ...comFormas, corpo }, [EAN_A, EAN_B]))
+      const intacto = lido(lotes.ler(comFormas, [EAN_B]))
+      const [doQuebrado, antes] = [decidir(ofertas.get(EAN_B)), decidir(intacto.get(EAN_B))]
+      assert.ok(doQuebrado.situacao === 'OK' && antes.situacao === 'OK')
+      assert.equal(doQuebrado.preco, antes.preco)
+      assert.equal(doQuebrado.condicoes.parcelasSemJuros, null)
+      assert.equal(observada(corpo).condicoes.parcelasSemJuros, 12)
+    })
+  }
 })

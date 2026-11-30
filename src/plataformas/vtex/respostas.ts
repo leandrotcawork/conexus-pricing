@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+// Um campo de condição fora da forma deixa a condição nula; não invalida o lote nem o preço.
 const Parcela = z.object({ NumberOfInstallments: z.number().int(), InterestRate: z.number() })
 
 export const Busca = z.array(
@@ -8,8 +9,8 @@ export const Busca = z.array(
     items: z.array(
       z.object({
         ean: z.string().nullish(),
-        measurementUnit: z.string().nullish(),
-        unitMultiplier: z.number().nullish(),
+        measurementUnit: z.string().nullish().catch(null),
+        unitMultiplier: z.number().nullish().catch(null),
         sellers: z.array(
           z.object({
             sellerName: z.string(),
@@ -17,7 +18,7 @@ export const Busca = z.array(
               Price: z.number(),
               ListPrice: z.number(),
               IsAvailable: z.boolean(),
-              Installments: z.array(Parcela).optional(),
+              Installments: z.array(Parcela).optional().catch(undefined),
             }),
           }),
         ),

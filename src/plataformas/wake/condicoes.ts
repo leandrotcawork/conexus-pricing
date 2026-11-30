@@ -5,7 +5,7 @@ import type { Oferta } from '../../dominio/observacao.ts'
 import type { Cadastro } from './respostas.ts'
 
 function vendaDe({ attributes, prices }: Cadastro): Venda | null {
-  const unidade = attributes?.find(({ name }) => name.trim().toLowerCase() === 'unidade')?.value
+  const unidade = attributes?.find((a) => a?.name.trim().toLowerCase() === 'unidade')?.value
   if (unidade !== undefined && /^m(2|²)$/i.test(unidade.trim())) {
     const m2 = M2PorCaixa.safeParse(prices?.multiplicationFactor)
     return m2.success ? { por: 'M2', m2PorCaixa: m2.data } : { por: 'EMBALAGEM' }

@@ -260,3 +260,34 @@ describe('Wake: o que a loja não diz', () => {
     })
   }
 })
+
+describe('Wake: uma condição fora da forma', () => {
+  const { lotes } = abrirLotes(wake, CONFIG, () => home)
+
+  test('não derruba o lote: o preço é gravado e só a condição daquele produto fica nula', () => {
+    const resposta = JSON.parse(lote.corpo)
+    const quebrado = resposta.data.products.edges.find(
+      ({ node }: { node: { ean: string } }) => node.ean === EAN_B,
+    ).node
+    quebrado.attributes = [{ name: null, value: null }, ...quebrado.attributes]
+    Object.assign(quebrado.prices, {
+      multiplicationFactor: 'um',
+      bestInstallment: { number: null, fees: false },
+      installmentPlans: [{ displayName: null, installments: null }],
+    })
+    const corpo = JSON.stringify(resposta)
+    const ofertas = lido(lotes.ler({ ...lote, corpo }, [EAN_A, EAN_B]))
+    const doQuebrado = decidir(ofertas.get(EAN_B))
+    assert.ok(doQuebrado.situacao === 'OK')
+    assert.equal(doQuebrado.preco, 2090)
+    // a unidade legível continua valendo ao lado do atributo quebrado
+    assert.deepEqual(doQuebrado.condicoes, {
+      venda: { por: 'OUTRA' },
+      aVista: null,
+      parcelasSemJuros: null,
+    })
+    const inteiro = decidir(ofertas.get(EAN_A))
+    assert.ok(inteiro.situacao === 'OK')
+    assert.deepEqual([inteiro.preco, inteiro.condicoes.parcelasSemJuros], [436, 10])
+  })
+})
