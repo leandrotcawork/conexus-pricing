@@ -5,7 +5,7 @@ description: Como analisar os preços coletados da concorrência. Definição de
 
 # Análise de preços contra a concorrência
 
-Os preços vêm de coletas semanais nas lojas dos concorrentes, casados pelo EAN. O nosso preço é o de
+Os preços vêm de coletas diárias nas lojas dos concorrentes, casados pelo EAN. O nosso preço é o de
 tabela, gravado na última carga do catálogo.
 
 ## O que cada situação quer dizer

@@ -1,7 +1,7 @@
 # conexus-pricing
 
 Coleta os preços que os concorrentes cobram pelos produtos do catálogo da empresa e os entrega a
-agentes por MCP. Roda no Neon: Postgres, uma Function que coleta cada loja toda semana e uma Function
+agentes por MCP. Roda no Neon: Postgres, uma Function que coleta cada loja todo dia e uma Function
 que serve o MCP.
 
 ## Estado
@@ -11,7 +11,7 @@ os grupos de produto e os produtos, cada um com o grupo, a classe ABC e a venda 
 Function de coleta roda a rodada de uma loja quando o gatilho do Neon a chama: pergunta a ela cada
 produto do catálogo e grava o que ela respondeu. A Function de MCP serve cinco ferramentas de
 leitura, com os indicadores contra a concorrência já calculados, e a skill que ensina a analisá-los.
-O `neon.ts` declara a [agenda semanal](#agenda-semanal), um gatilho por loja, e a
+O `neon.ts` declara a [agenda diária](#agenda-diária), um gatilho por loja, e a
 [paridade](#paridade-com-o-metalprice) compara a coleta com o MetalPrice. As migrações criam o schema
 `precos`, as duas roles e as lojas abaixo.
 
@@ -100,7 +100,7 @@ A publicação não roda no CI. Cada uma é feita à mão, com a autorização d
    npm run migrar
    ```
 
-4. Publique as duas Functions e a [agenda semanal](#agenda-semanal):
+4. Publique as duas Functions e a [agenda diária](#agenda-diária):
 
    ```sh
    npx neon deploy --env .env.local
@@ -263,10 +263,10 @@ carga para em `DPI-1047` e não grava nada.
 Rodar de novo atualiza grupos e produtos pelo código e não cria linha repetida. Um produto que saiu
 do recorte, ou um grupo que saiu do Sankhya, continua na tabela.
 
-## Agenda semanal
+## Agenda diária
 
-O `neon.ts` declara um gatilho por loja, `coleta-<código>`, que chama `POST /<código>` toda
-segunda-feira. A lista de lojas vem das migrações: a primeira começa às 09:00 UTC (6h em Brasília) e
+O `neon.ts` declara um gatilho por loja, `coleta-<código>`, que chama `POST /<código>` todo dia.
+A lista de lojas vem das migrações: a primeira começa às 09:00 UTC (6h em Brasília) e
 cada uma das seguintes, 30 minutos depois, na ordem em que as migrações as criam. O
 `npx neon deploy` cria os gatilhos que faltam e atualiza os que mudaram. `npx neon triggers list`
 mostra o que está no ar.
@@ -318,7 +318,7 @@ script só lê o banco.
 
 ## Paridade com o MetalPrice
 
-Rode o MetalPrice no mesmo dia da coleta semanal, no horário de Brasília. Quando ele terminar, feche-o
+Rode o MetalPrice no mesmo dia da coleta diária, no horário de Brasília. Quando ele terminar, feche-o
 e copie `dados/metalprice.db`, junto com o `metalprice.db-wal` e o `metalprice.db-shm` se existirem,
 para uma pasta fora do repositório. Aponte o script para a cópia, nunca para o original:
 

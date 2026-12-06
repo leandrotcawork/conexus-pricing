@@ -1,7 +1,7 @@
 # conexus-pricing: instructions for agents
 
 conexus-pricing collects competitors' prices for the founder's catalog and serves them to agents
-over MCP. It runs on Neon: Postgres, one Function that collects each source on a weekly schedule,
+over MCP. It runs on Neon: Postgres, one Function that collects each source on a daily schedule,
 and one Function that serves MCP. The architecture card is `docs/etapas/` plus this file.
 
 ## Which skill for which stage
