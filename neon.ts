@@ -13,13 +13,13 @@ function obrigatoria(value: string | undefined) {
 /** Para pausar uma loja, ponha o código dela aqui e publique: o gatilho fica, desligado. */
 const PAUSADAS: readonly string[] = []
 
-/** Segunda-feira às 09:00 UTC, 6h em Brasília. */
+/** Todo dia às 09:00 UTC, 6h em Brasília. */
 const PRIMEIRA_RODADA_MIN = 9 * 60
 // mais que os 13 minutos de uma entrega e a reentrega de 15: uma loja por vez no caso comum
 const ENTRE_LOJAS_MIN = 30
 
 /** Um por loja das migrações, na ordem delas: uma loja nova não muda o horário das outras. */
-export function gatilhosSemanais(pausadas: readonly string[]) {
+export function gatilhosDiarios(pausadas: readonly string[]) {
   const lojas = fontesDasMigracoes().map(({ codigo }) => String(codigo))
   const desconhecida = pausadas.find((pausada) => !lojas.includes(pausada))
   if (desconhecida) throw new Error(`PAUSADAS tem uma loja que não existe: ${desconhecida}`)
@@ -30,7 +30,7 @@ export function gatilhosSemanais(pausadas: readonly string[]) {
         type: 'schedule' as const,
         function: 'coleta',
         functionPath: `/${loja}`,
-        cron: `${minuto % 60} ${Math.floor(minuto / 60)} * * 1`,
+        cron: `${minuto % 60} ${Math.floor(minuto / 60)} * * *`,
         // declarado sempre: cada publicação impõe o que está no arquivo
         enabled: !pausadas.includes(loja),
       }
@@ -40,7 +40,7 @@ export function gatilhosSemanais(pausadas: readonly string[]) {
 }
 
 export default defineConfig({
-  triggers: gatilhosSemanais(PAUSADAS),
+  triggers: gatilhosDiarios(PAUSADAS),
   functions: {
     coleta: {
       name: 'coleta de precos',

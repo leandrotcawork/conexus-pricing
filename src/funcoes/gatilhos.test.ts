@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { loadConfigFromFile, resolveConfig } from '@neon/config/v1'
-import { gatilhosSemanais } from '../../neon.ts'
+import { gatilhosDiarios } from '../../neon.ts'
 import { fontesDasMigracoes } from '../../scripts/fontes.ts'
 
 const NEON_TS = fileURLToPath(new URL('../../neon.ts', import.meta.url))
-const SEMANAL_NA_SEGUNDA = /^(\d{1,2}) (\d{1,2}) \* \* 1$/
+const DIARIO = /^(\d{1,2}) (\d{1,2}) \* \* \*$/
 
 async function gatilhosDoNeonTs() {
   const { config } = await loadConfigFromFile({ path: NEON_TS, unsetFunctionEnv: 'omit' })
@@ -15,7 +15,7 @@ async function gatilhosDoNeonTs() {
 }
 
 describe('a agenda declarada no neon.ts', () => {
-  test('cada loja das migrações tem um gatilho semanal na rota dela', async () => {
+  test('cada loja das migrações tem um gatilho diário na rota dela', async () => {
     const gatilhos = await gatilhosDoNeonTs()
     const declarados = gatilhos.map((g) => [g.type, g.name, g.functionSlug, g.functionPath])
     const esperados = fontesDasMigracoes().map(({ codigo }) => [
@@ -31,7 +31,7 @@ describe('a agenda declarada no neon.ts', () => {
   test('nenhuma loja começa a menos de 30 minutos de outra', async () => {
     const minutos = (await gatilhosDoNeonTs()).map((gatilho) => {
       assert.ok(gatilho.type === 'schedule')
-      const lido = SEMANAL_NA_SEGUNDA.exec(gatilho.cron)
+      const lido = DIARIO.exec(gatilho.cron)
       assert.ok(lido, gatilho.cron)
       return Number(lido[2]) * 60 + Number(lido[1])
     })
@@ -46,19 +46,19 @@ describe('a agenda declarada no neon.ts', () => {
 
 describe('o interruptor das lojas', () => {
   test('sem loja pausada, todos os gatilhos ficam ligados', () => {
-    const gatilhos = Object.values(gatilhosSemanais([]))
+    const gatilhos = Object.values(gatilhosDiarios([]))
     assert.equal(gatilhos.length, fontesDasMigracoes().length)
     assert.ok(gatilhos.every((gatilho) => gatilho.enabled))
   })
 
   test('a loja pausada continua declarada, desligada, e as outras ficam ligadas', () => {
-    const gatilhos = Object.entries(gatilhosSemanais(['balaroti']))
+    const gatilhos = Object.entries(gatilhosDiarios(['balaroti']))
     assert.equal(gatilhos.length, fontesDasMigracoes().length)
     const desligados = gatilhos.filter(([, gatilho]) => !gatilho.enabled).map(([nome]) => nome)
     assert.deepEqual(desligados, ['coleta-balaroti'])
   })
 
   test('um código que não existe é recusado, e não ignorado', () => {
-    assert.throws(() => gatilhosSemanais(['lojaquenaoexiste']), /lojaquenaoexiste/)
+    assert.throws(() => gatilhosDiarios(['lojaquenaoexiste']), /lojaquenaoexiste/)
   })
 })
